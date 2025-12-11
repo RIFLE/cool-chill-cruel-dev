@@ -2,3 +2,7 @@
 /LWE-benchmarking/data/benchmark_paper_data/
 /cool-plus-cruel-equals-dual/src/cnc/
 
+**/.DS_Store
+
+**/__pycache__/
+**/out
