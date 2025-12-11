@@ -1,0 +1,436 @@
+% SCIS 2026 English manuscript (for LaTeX2e)
+\documentclass[a4paper]{article}
+\usepackage{scis2026e}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{amsfonts}
+\usepackage{amscd}
+\usepackage{amsthm}
+\usepackage{amscd}
+
+\begin{document}
+
+\section{Accuracy Metrics for Sparse Binary Secrets}
+\label{sec:metrics}
+
+In this section we describe several accuracy metrics for predicted sparse
+binary secrets. We consider both global metrics on the whole key and
+segment-wise metrics when the key is partitioned into two parts (``cruel''
+and ``cool''). We deliberately keep multiple complementary views of
+accuracy (weight error, movement, and bitwise error) instead of committing
+to a single scalar score.
+
+\subsection{Setup and Notation}
+
+Let $N \in \mathbb{N}$ and consider bitstrings
+\[
+  g, p \in \{0,1\}^N,
+\]
+where $g$ is the ground-truth secret and $p$ is a prediction.
+
+We index positions by $i \in \{0,1,\dots,N-1\}$ and define the supports
+(positions of ones) as
+\begin{align}
+  S &:= \{ i \in \{0,\dots,N-1\} : g_i = 1 \}, \\
+  P &:= \{ j \in \{0,\dots,N-1\} : p_j = 1 \}.
+\end{align}
+Let $h_S = |S|$ and $h_P = |P|$ denote the Hamming weights of $g$ and $p$,
+respectively. When needed, we write the elements of $S$ and $P$ in sorted
+order:
+\begin{equation}
+  S = (s_1 < s_2 < \dots < s_{h_S}), \quad
+  P = (p_1 < p_2 < \dots < p_{h_P}).
+\end{equation}
+
+\subsection{Global Hamming and Support-Based Metrics}
+
+The standard Hamming distance is
+\begin{equation}
+  d_{\mathrm{Ham}}(g,p) := \left|\{ i : g_i \neq p_i \}\right|.
+\end{equation}
+
+From a support-recovery perspective, we consider true positives (TP),
+false positives (FP), and false negatives (FN) at the level of the sets
+of indices:
+\begin{align}
+  \mathrm{TP} &:= |S \cap P|, \\
+  \mathrm{FP} &:= |P \setminus S|, \\
+  \mathrm{FN} &:= |S \setminus P|.
+\end{align}
+These yield the usual precision and recall:
+\begin{align}
+  \mathrm{Precision} &= \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP}}, \\
+  \mathrm{Recall}    &= \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FN}},
+\end{align}
+and, e.g., the F1-score
+\begin{equation}
+  \mathrm{F1} = \frac{2 \cdot \mathrm{Precision} \cdot \mathrm{Recall}}
+                    {\mathrm{Precision} + \mathrm{Recall}}.
+\end{equation}
+The Jaccard index on supports is
+\begin{equation}
+  J(S,P) := \frac{|S \cap P|}{|S \cup P|}.
+\end{equation}
+
+\subsection{Movement Distance of Ones (1D Earth Mover's Distance)}
+
+To capture how ``far'' the predicted ones are from the true ones in the
+\emph{positions}, we define a movement distance on the supports.
+
+\subsubsection{Equal Hamming Weights}
+
+Assume $h_S = h_P = h$. Consider the sorted supports $S = (s_k)$ and
+$P = (p_k)$. The one-dimensional Earth Mover's Distance (Wasserstein-1)
+between these supports with unit masses is
+\begin{equation}
+  D_{\mathrm{move}}(g,p)
+  := \sum_{k=1}^{h} |s_k - p_k|.
+  \label{eq:Dmove}
+\end{equation}
+We may also use the average movement per one:
+\begin{equation}
+  \bar{d}_{\mathrm{move}}(g,p)
+  := \frac{1}{h} \sum_{k=1}^{h} |s_k - p_k|.
+\end{equation}
+
+\subsubsection{Unequal Hamming Weights}
+
+If $h_S \neq h_P$, we define $m := \min(h_S, h_P)$ and pair only the
+first $m$ positions in the sorted supports, while noting the presence
+of extra or missing ones separately. In this case we write
+\begin{equation}
+  D_{\mathrm{move}}(g,p)
+  := \sum_{k=1}^{m} |s_k - p_k|,
+  \label{eq:Dmove-unequal}
+\end{equation}
+and keep track of $|h_S - h_P|$ (or more refined FP/FN counts) as an
+additional quantity rather than baking it directly into the movement
+term.
+
+\subsection{Example: Global Metrics}
+
+Consider $N = 11$ and the following bitstrings:
+\begin{align*}
+  g &= 0\,0\,1\,0\,0\,0\,1\,0\,1\,0\,1, \\
+  p &= 0\,1\,0\,0\,0\,0\,0\,1\,1\,1\,0.
+\end{align*}
+The supports (using indices $0,\dots,10$) are
+\begin{align*}
+  S &= \{2, 6, 8, 10\}, \\
+  P &= \{1, 7, 8, 9\}.
+\end{align*}
+Hence $h_S = h_P = 4$. The sorted supports are
+\[
+  S = (2,6,8,10), \quad P = (1,7,8,9).
+\]
+
+\paragraph{Hamming Distance.}
+The Hamming distance is
+\begin{equation*}
+  d_{\mathrm{Ham}}(g,p)
+  = \bigl| \{ i : g_i \neq p_i \} \bigr|
+  = 6.
+\end{equation*}
+
+\paragraph{Support-based Counts.}
+We have
+\begin{align*}
+  S \cap P &= \{8\}, \\
+  S \setminus P &= \{2,6,10\}, \\
+  P \setminus S &= \{1,7,9\}.
+\end{align*}
+Thus
+\begin{align*}
+  \mathrm{TP} &= 1, \\
+  \mathrm{FP} &= 3, \\
+  \mathrm{FN} &= 3.
+\end{align*}
+
+\paragraph{Movement Distance.}
+Using \eqref{eq:Dmove}:
+\begin{align*}
+  D_{\mathrm{move}}(g,p)
+  &= |2-1| + |6-7| + |8-8| + |10-9| \\
+  &= 1 + 1 + 0 + 1 = 3.
+\end{align*}
+The average movement per one is
+\begin{equation*}
+  \bar{d}_{\mathrm{move}}(g,p) = \frac{3}{4} = 0.75.
+\end{equation*}
+So although the bitwise Hamming distance is relatively large, on
+average each predicted one is less than one position away from its
+matched true one.
+
+\subsection{Segment-wise Metrics for ``Cruel'' and ``Cool'' Parts}
+
+We now split the index set into two contiguous segments
+(corresponding to ``cruel'' and ``cool'' parts of the key):
+\begin{align}
+  J_{\mathrm{cruel}} &:= \{ 0, 1, \dots, M-1 \}, \\
+  J_{\mathrm{cool}}  &:= \{ M, M+1, \dots, N-1 \},
+\end{align}
+for some split index $M$.
+
+For a segment $J \subseteq \{0,\dots,N-1\}$, define the restricted
+supports
+\begin{align}
+  S_J &:= S \cap J, \\
+  P_J &:= P \cap J.
+\end{align}
+Write $h_S^J := |S_J|$ and $h_P^J := |P_J|$ for the true and predicted
+Hamming weights in $J$, and define the signed weight error
+\begin{equation}
+  \Delta h^J := h_P^J - h_S^J \in \mathbb{Z}.
+\end{equation}
+We further define segment-wise counts:
+\begin{align}
+  \mathrm{TP}_J &:= |S_J \cap P_J|, \\
+  \mathrm{FP}_J &:= |P_J \setminus S_J|, \\
+  \mathrm{FN}_J &:= |S_J \setminus P_J|.
+\end{align}
+Intuitively, $\mathrm{FP}_J$ counts extra ones in $J$ and $\mathrm{FN}_J$
+counts missing ones in $J$.
+
+The Hamming distance restricted to $J$ is
+\begin{equation}
+  d_{\mathrm{Ham}}^{(J)}(g,p)
+  := \left|\{ i \in J : g_i \neq p_i \}\right|.
+\end{equation}
+
+To measure positional misalignment of matched ones inside $J$, we
+consider the sorted supports in $J$:
+\begin{align}
+  S_J &= (s^{(J)}_1 < \dots < s^{(J)}_{h_S^J}), \\
+  P_J &= (p^{(J)}_1 < \dots < p^{(J)}_{h_P^J}),
+\end{align}
+and let $m_J := \min(h_S^J, h_P^J)$. We then define the \emph{segment
+movement}
+\begin{equation}
+  M_J(g,p) := \sum_{k=1}^{m_J}
+              \left| s^{(J)}_k - p^{(J)}_k \right|.
+  \label{eq:segment-movement}
+\end{equation}
+Note that $M_J$ only measures positional displacement of those ones
+that can be matched; extra or missing ones are reflected by $\Delta h^J$,
+$\mathrm{FP}_J$, $\mathrm{FN}_J$ and not directly in $M_J$.
+
+\subsubsection{Example: Segment-wise Metrics}
+
+Consider a key split at $M = 4$ (positions $0,1,2,3$ form the
+``cruel'' part, and positions $4,\dots,11$ form the ``cool'' part).
+Let
+\begin{align*}
+  g &= 0\,0\,1\,0 \mid 0\,0\,0\,1\,0\,1\,0\,0, \\
+  p &= 0\,1\,1\,0 \mid 0\,0\,0\,1\,0\,0\,0\,0,
+\end{align*}
+where ``\texttt{|}'' is a visual separator at index $M=4$.
+The supports are
+\begin{align*}
+  S &= \{2, 7, 9\}, \\
+  P &= \{1, 2, 7\}.
+\end{align*}
+Segment-wise:
+\begin{align*}
+  J_{\mathrm{cruel}} &= \{0,1,2,3\}, \\
+  J_{\mathrm{cool}}  &= \{4,5,6,7,8,9,10,11\}.
+\end{align*}
+
+For the cruel part:
+\begin{align*}
+  S_{J_{\mathrm{cruel}}} &= \{2\}, \\
+  P_{J_{\mathrm{cruel}}} &= \{1,2\},
+\end{align*}
+so $h_S^{\mathrm{cruel}}=1$, $h_P^{\mathrm{cruel}}=2$,
+$\Delta h^{\mathrm{cruel}}=+1$, and
+\begin{align*}
+  \mathrm{TP}_{\mathrm{cruel}} &= 1 \quad (\text{index } 2), \\
+  \mathrm{FP}_{\mathrm{cruel}} &= 1 \quad (\text{index } 1), \\
+  \mathrm{FN}_{\mathrm{cruel}} &= 0.
+\end{align*}
+The movement $M_{J_{\mathrm{cruel}}}$ matches the first true and
+predicted ones (both at index $2$), so $M_{J_{\mathrm{cruel}}}=0$.
+
+For the cool part:
+\begin{align*}
+  S_{J_{\mathrm{cool}}} &= \{7,9\}, \\
+  P_{J_{\mathrm{cool}}} &= \{7\},
+\end{align*}
+so $h_S^{\mathrm{cool}}=2$, $h_P^{\mathrm{cool}}=1$,
+$\Delta h^{\mathrm{cool}}=-1$, and
+\begin{align*}
+  \mathrm{TP}_{\mathrm{cool}} &= 1 \quad (\text{index } 7), \\
+  \mathrm{FP}_{\mathrm{cool}} &= 0, \\
+  \mathrm{FN}_{\mathrm{cool}} &= 1 \quad (\text{missing index } 9).
+\end{align*}
+The movement $M_{J_{\mathrm{cool}}}$ matches index $7$ to itself,
+giving $M_{J_{\mathrm{cool}}}=0$; the missing one at $9$ appears only
+in $\mathrm{FN}_{\mathrm{cool}}$.
+
+\subsection{Cross-Boundary Flow Between Segments}
+
+To quantify how many ones ``jump'' across the cruel/cool boundary, we
+use the global movement matching.
+
+Assume $h_S = h_P = h$ and consider the sorted supports
+$S = (s_k)$ and $P = (p_k)$. We form pairs
+\begin{equation}
+  (s_k, p_k), \quad k = 1,\dots,h,
+\end{equation}
+which correspond to the minimal movement in the 1D setting
+(cf.\ \eqref{eq:Dmove}).
+
+Define a segment function
+\begin{equation}
+  \mathrm{seg}(i) :=
+  \begin{cases}
+    \mathrm{cruel}, & \text{if } i < M, \\
+    \mathrm{cool},  & \text{if } i \ge M.
+  \end{cases}
+\end{equation}
+We then count cross-boundary matches:
+\begin{align}
+  C_{\mathrm{cruel} \to \mathrm{cool}}
+  &:= \left| \left\{ k :
+        \mathrm{seg}(s_k) = \mathrm{cruel},
+        \ \mathrm{seg}(p_k) = \mathrm{cool}
+      \right\} \right|, \\
+  C_{\mathrm{cool} \to \mathrm{cruel}}
+  &:= \left| \left\{ k :
+        \mathrm{seg}(s_k) = \mathrm{cool},
+        \ \mathrm{seg}(p_k) = \mathrm{cruel}
+      \right\} \right|.
+\end{align}
+
+\subsection{Metric Vectors per Region}
+
+In practice we do not collapse accuracy to a single scalar immediately.
+Instead, for each region $J \in \{\text{overall}, \text{cruel}, \text{cool}\}$,
+we record the following \emph{metric vector}:
+\begin{equation}
+  \text{metrics}_J(g,p) :=
+  \bigl(
+    h_S^J,\,
+    h_P^J,\,
+    \Delta h^J,\,
+    \mathrm{FP}_J,\,
+    \mathrm{FN}_J,\,
+    d_{\mathrm{Ham}}^{(J)}(g,p),\,
+    M_J(g,p)
+  \bigr).
+\end{equation}
+Here:
+\begin{itemize}
+  \item $h_S^J$ and $h_P^J$ are the true and predicted Hamming weights
+        in $J$,
+  \item $\Delta h^J$ is the signed weight error ($+k$ means $k$ extra
+        ones, $-k$ means $k$ missing ones),
+  \item $\mathrm{FP}_J$ and $\mathrm{FN}_J$ count incorrect ones and
+        incorrect zeros in $J$,
+  \item $d_{\mathrm{Ham}}^{(J)}(g,p)$ is the Hamming distance restricted
+        to $J$,
+  \item $M_J(g,p)$ is the movement of matched ones as in
+        \eqref{eq:segment-movement}.
+\end{itemize}
+These quantities are then available as features for further analysis,
+comparison of guesses, or for defining scalar scores.
+
+\subsection{Derived Scalar Scores: Weight-First and Count-First Views}
+
+When a single scalar score is needed for ranking predictions, one can
+combine the above quantities in different ways. We keep two simple
+families of scores corresponding to different priorities.
+
+Fix a scale parameter $\Lambda > 0$ (typically chosen larger than any
+reasonable value of $M_J$).
+
+\subsubsection{Weight-First Score}
+
+A \emph{weight-first} score penalises any incorrect bits in $J$ (false
+positives and false negatives) strongly, and uses movement only as a
+secondary refinement. Define
+\begin{equation}
+  \mathrm{cost}^{\mathrm{WF}}_J(g,p)
+  := \Lambda \cdot (\mathrm{FP}_J + \mathrm{FN}_J) + M_J(g,p).
+\end{equation}
+Smaller values correspond to better predictions in $J$. A global
+weight-first score can be obtained by summing over regions,
+e.g.\ $\mathrm{cost}^{\mathrm{WF}}_{\mathrm{global}} =
+\mathrm{cost}^{\mathrm{WF}}_{\mathrm{overall}}$ or a combination of
+cruel/cool costs.
+
+\subsubsection{Count-First (Structure-First) Score}
+
+Sometimes it is more important that the \emph{Hamming weight} in a
+segment is correct (e.g.\ that the cool part has the correct number of
+ones), with positional accuracy treated as secondary. To model this, we
+define a \emph{count-first} score
+\begin{equation}
+  \mathrm{cost}^{\mathrm{CF}}_J(g,p)
+  := \Lambda \cdot |\Delta h^J|
+     + (\mathrm{FP}_J + \mathrm{FN}_J)
+     + M_J(g,p).
+\end{equation}
+Here the dominant term is $|\Delta h^J|$: any mismatch in the number of
+ones in $J$ can be made much more expensive than moderate movement or
+bitwise errors by choosing $\Lambda$ sufficiently large.
+
+\subsubsection*{Remark (Example with ``missing'' vs ``shifted'' ones in the cool part)}
+
+Consider the ground truth and three guesses split at $M=4$:
+\begin{align*}
+  g       &= 0\,0\,1\,0 \mid 0\,0\,0\,1\,0\,1\,0\,0, \\
+  p^{(1)} &= 0\,0\,1\,1 \mid 0\,0\,0\,1\,0\,0\,0\,0, \\
+  p^{(2)} &= 0\,0\,1\,1 \mid 0\,0\,0\,0\,0\,1\,0\,0, \\
+  p^{(3)} &= 0\,0\,1\,0 \mid 0\,1\,0\,0\,0\,1\,0\,0.
+\end{align*}
+In the cool part ($J_{\mathrm{cool}} = \{4,\dots,11\}$), the true
+support is $S_{J_{\mathrm{cool}}} = \{7,9\}$. For the three guesses:
+\begin{align*}
+  P^{(1)}_{J_{\mathrm{cool}}} &= \{7\},     &
+  &\Rightarrow h_P^J=1,\ \Delta h^J=-1,\ \mathrm{FP}_J=0,\ \mathrm{FN}_J=1,\ M_J=0,\\
+  P^{(2)}_{J_{\mathrm{cool}}} &= \{9\},     &
+  &\Rightarrow h_P^J=1,\ \Delta h^J=-1,\ \mathrm{FP}_J=0,\ \mathrm{FN}_J=1,\ M_J=0,\\
+  P^{(3)}_{J_{\mathrm{cool}}} &= \{5,9\},   &
+  &\Rightarrow h_P^J=2,\ \Delta h^J=0,\ \mathrm{FP}_J=1,\ \mathrm{FN}_J=1,\ M_J=2.
+\end{align*}
+Thus Guesses $p^{(1)}$ and $p^{(2)}$ have the wrong weight in the cool
+segment (only one one), while $p^{(3)}$ has the correct weight (two
+ones) but one of them is shifted inside the segment.
+
+A weight-first score
+$\mathrm{cost}^{\mathrm{WF}}_{J_{\mathrm{cool}}}
+ = \Lambda (\mathrm{FP}_J + \mathrm{FN}_J) + M_J$
+will typically favour $p^{(1)}$ and $p^{(2)}$ (one wrong bit) over
+$p^{(3)}$ (two wrong bits) if $\Lambda$ is large. In contrast, a
+count-first score
+$\mathrm{cost}^{\mathrm{CF}}_{J_{\mathrm{cool}}}
+ = \Lambda |\Delta h^J| + (\mathrm{FP}_J + \mathrm{FN}_J) + M_J$
+can be made to favour $p^{(3)}$ (correct weight, $\Delta h^J=0$) over
+$p^{(1)}$ and $p^{(2)}$ (incorrect weight, $|\Delta h^J|=1$) by choosing
+$\Lambda$ large. This illustrates how different scalarisations encode
+different priorities (bit-level correctness vs structural correctness of
+the segment).
+
+\medskip
+
+In summary, for each prediction $p$ we record:
+\begin{itemize}
+  \item global metrics: $d_{\mathrm{Ham}}(g,p)$,
+        $D_{\mathrm{move}}(g,p)$, support-based precision/recall/F1/Jaccard,
+  \item metric vectors $\text{metrics}_J(g,p)$ for
+        $J \in \{\text{overall}, \text{cruel}, \text{cool}\}$,
+  \item cross-boundary counts
+        $C_{\mathrm{cruel} \to \mathrm{cool}}$ and
+        $C_{\mathrm{cool} \to \mathrm{cruel}}$,
+  \item optionally, scalar scores
+        $\mathrm{cost}^{\mathrm{WF}}_J$ and
+        $\mathrm{cost}^{\mathrm{CF}}_J$ for each region $J$.
+\end{itemize}
+These together provide a flexible and nuanced view of the accuracy of
+sparse key recovery, both globally and separately for the cruel/cool
+parts, while allowing different priorities in later analysis.
+
+\end{document}
+% end of file

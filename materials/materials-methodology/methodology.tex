@@ -1,0 +1,475 @@
+% SCIS 2026 English manuscript (for LaTeX2e)
+\documentclass[a4paper]{article}
+\usepackage{scis2026e}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{amsfonts}
+\usepackage{amscd}
+\usepackage{amsthm}
+\usepackage{amscd}
+
+\begin{document}
+\section{Design Notebook for the Chill Band}
+\label{sec:design-notebook}
+
+All of the above is intended as a design notebook for the Chill band and its
+interaction with the Cruel and Cool stages. When drafting the final paper, we
+can selectively specialize and simplify this material depending on space
+constraints and the focus of the exposition.
+
+\section{Chill-Band Recovery Strategy in the Cool--Chill--Cruel Framework}
+\label{sec:chill-strategy}
+
+In this section we record a detailed, implementation-oriented description of the
+\emph{Chill band} recovery strategy in our Cool--Chill--Cruel (CCC) framework.
+The goal is to have a self-contained reference we can reuse when writing the
+full draft; no attempt is made to optimize constants or cut details.
+
+\subsection{Problem setup and notation}
+
+We consider a sparse binary secret
+\[
+  s \in \{0,1\}^n,\qquad
+  n = n_{\mathrm{cr}} + n_{\mathrm{ch}} + n_{\mathrm{cl}},
+\]
+split into three regions:
+\begin{itemize}
+  \item the \emph{Cruel} (hard) part of size $n_{\mathrm{cr}}$;
+  \item the \emph{Chill} (intermediate) part of size $n_{\mathrm{ch}}$;
+  \item the \emph{Cool} (easy) part of size $n_{\mathrm{cl}}$.
+\end{itemize}
+
+We assume a sparse prior: the global Hamming weight
+\[
+  h = \operatorname{hw}(s) = \sum_{i=1}^n s_i
+\]
+is small compared to $n$, and define a global sparsity
+\[
+  \alpha = \frac{h}{n}.
+\]
+For a first-order model we can assign a baseline expected number of ones to each
+region as
+\begin{equation}
+  b_{\mathrm{cr}}^{(0)} = n_{\mathrm{cr}} \alpha,\quad
+  b_{\mathrm{ch}}^{(0)} = n_{\mathrm{ch}} \alpha,\quad
+  b_{\mathrm{cl}}^{(0)} = n_{\mathrm{cl}} \alpha,
+  \qquad
+  b_{\mathrm{cr}}^{(0)} + b_{\mathrm{ch}}^{(0)} + b_{\mathrm{cl}}^{(0)} \approx h.
+  \label{eq:baseline-region-hw}
+\end{equation}
+Later we will allow these region-wise budgets to be adjusted adaptively.
+
+On the LWE side, we work with the \emph{stacked, reduced system}
+\[
+  A^{\mathrm{red}} \in \mathbb{Z}_q^{M\times n},\quad
+  b^{\mathrm{red}} \in \mathbb{Z}_q^{M},
+\]
+obtained from $q$-ary embeddings and lattice reduction as described in the
+Cool\,+\,Cruel construction. We use a generic \emph{statistical score function}
+\[
+  \mathrm{score}(A^{\mathrm{red}}, b^{\mathrm{red}}, s')
+\]
+that evaluates how compatible a candidate secret $s'$ is with the stacked
+instance (e.g., a dual near-integer log-likelihood). The concrete choice of
+score (variance proxy, dual score, hybrid) does not matter for the logic below;
+we only assume that higher values correspond to more plausible candidates.
+
+\subsection{Stage 1: Cruel brute force under Hamming-weight constraints}
+\label{subsec:cruel-stage}
+
+The first stage targets the \emph{Cruel} region of size $n_{\mathrm{cr}}$,
+using an enumeration constrained by Hamming weight. Rather than brute-forcing
+all $2^{n_{\mathrm{cr}}}$ patterns, we exploit sparsity.
+
+\paragraph{HW-constrained enumeration.}
+Let $k$ be the number of ones we decide to allocate to the Cruel part
+(at least initially). A baseline choice is
+\[
+  k \approx b_{\mathrm{cr}}^{(0)} = n_{\mathrm{cr}}\alpha,
+\]
+or a small band
+\[
+  k \in [k_{\min}, k_{\max}]
+  \quad\text{with}\quad
+  k_{\min} \approx b_{\mathrm{cr}}^{(0)} - \delta_{\mathrm{cr}},\ 
+  k_{\max} \approx b_{\mathrm{cr}}^{(0)} + \delta_{\mathrm{cr}}
+\]
+for some small $\delta_{\mathrm{cr}}$ (e.g., $1$ or $2$). We then enumerate
+only patterns
+\[
+  s_{\mathrm{cr}} \in \{0,1\}^{n_{\mathrm{cr}}}
+  \quad\text{with}\quad \operatorname{hw}(s_{\mathrm{cr}}) = k.
+\]
+For a fixed $k$ this yields $\binom{n_{\mathrm{cr}}}{k}$ candidates, which is
+significantly smaller than $2^{n_{\mathrm{cr}}}$ when $k$ is small compared to
+$n_{\mathrm{cr}}$.
+
+\paragraph{Scoring cruel candidates.}
+For each such $s_{\mathrm{cr}}$ we can:
+\begin{enumerate}
+  \item Embed it into a full-length provisional secret $s'$
+        (e.g., by padding zeros in Chill and Cool),
+        \[
+          s' = s_{\mathrm{cr}} \Vert 0^{n_{\mathrm{ch}}} \Vert 0^{n_{\mathrm{cl}}},
+        \]
+        or directly incorporate $s_{\mathrm{cr}}$ into the residual.
+  \item Evaluate the statistical score
+        $\mathrm{score}(A^{\mathrm{red}}, b^{\mathrm{red}}, s')$.
+\end{enumerate}
+We can either:
+\begin{itemize}
+  \item keep only the top few cruel patterns by score (beam search), or
+  \item select a single best cruel pattern and fix it.
+\end{itemize}
+
+In the simplest variant we retain the best-scoring cruel candidate
+\[
+  \hat{s}_{\mathrm{cr}} \in \{0,1\}^{n_{\mathrm{cr}}},
+\]
+with actual ones count
+\[
+  h_{\mathrm{cr}} = \operatorname{hw}(\hat{s}_{\mathrm{cr}}),
+\]
+and proceed to the Chill stage.
+
+\subsection{Stage 2: Chill band probabilities and first candidate}
+\label{subsec:chill-stage}
+
+Given the fixed cruel part $\hat{s}_{\mathrm{cr}}$, we consider the Chill region
+of size $n_{\mathrm{ch}}$.
+
+\paragraph{Bitwise probabilities from ML or statistics.}
+We assume the existence of a model (typically ML-based) that, for each Chill
+coordinate $j$,
+\[
+  j \in \mathcal{I}_{\mathrm{ch}} \subseteq \{1,\dots,n\},\quad
+  |\mathcal{I}_{\mathrm{ch}}| = n_{\mathrm{ch}},
+\]
+outputs an estimate
+\begin{equation}
+  p_j = \Pr[s_j = 1 \mid \text{features}] \in [0,1].
+  \label{eq:chill-prob-definition}
+\end{equation}
+We treat the $p_j$ as bitwise probabilities and (at this stage) implicitly
+assume conditional independence for the purpose of ranking patterns.
+
+\paragraph{Remaining HW and Chill budget.}
+After fixing $\hat{s}_{\mathrm{cr}}$ we update the remaining Hamming weight:
+\[
+  h_{\mathrm{rem}} = h - h_{\mathrm{cr}}.
+\]
+A simple way to allocate a Chill budget is to scale by relative sizes:
+\begin{equation}
+  b_{\mathrm{ch}} 
+  \approx \operatorname{round}\!\left(
+    h_{\mathrm{rem}} \cdot \frac{n_{\mathrm{ch}}}{n_{\mathrm{ch}} + n_{\mathrm{cl}}}
+  \right).
+  \label{eq:chill-budget-remaining}
+\end{equation}
+Alternatively one can start from the baseline $b_{\mathrm{ch}}^{(0)}$ in
+\eqref{eq:baseline-region-hw} and adjust slightly depending on $h_{\mathrm{cr}}$.
+
+\paragraph{Most probable Chill pattern under HW constraint.}
+We seek a Chill bit pattern
+\[
+  s_{\mathrm{ch}} = (x_j)_{j\in \mathcal{I}_{\mathrm{ch}}}\in\{0,1\}^{n_{\mathrm{ch}}}
+\]
+with exactly $b_{\mathrm{ch}}$ ones,
+\[
+  \sum_{j\in \mathcal{I}_{\mathrm{ch}}} x_j = b_{\mathrm{ch}},
+\]
+that maximizes the product of probabilities given by \eqref{eq:chill-prob-definition}:
+\begin{equation}
+  s_{\mathrm{ch}}^{\star}
+  \in \arg\max_{x\in\{0,1\}^{n_{\mathrm{ch}}}} 
+  \left\{
+    \prod_{j\in \mathcal{I}_{\mathrm{ch}}}
+    p_j^{x_j} (1-p_j)^{1-x_j}
+    \ :\ 
+    \sum_{j} x_j = b_{\mathrm{ch}}
+  \right\}.
+  \label{eq:chill-max-product}
+\end{equation}
+Taking logs, this is equivalent to maximizing
+\[
+  \sum_{j\in \mathcal{I}_{\mathrm{ch}}} x_j \log\frac{p_j}{1-p_j}
+  + \sum_{j\in \mathcal{I}_{\mathrm{ch}}} \log(1-p_j),
+\]
+subject to $\sum x_j=b_{\mathrm{ch}}$. The second sum does not depend on $x$, so
+\eqref{eq:chill-max-product} is equivalent to choosing the $b_{\mathrm{ch}}$
+coordinates with the largest \emph{log-odds}
+\[
+  \ell_j = \log\frac{p_j}{1-p_j}.
+\]
+In other words, the first Chill candidate is obtained by:
+\begin{enumerate}
+  \item Sorting $\mathcal{I}_{\mathrm{ch}}$ in decreasing order of $p_j$ (or
+        $\ell_j$).
+  \item Setting $x_j = 1$ for the top $b_{\mathrm{ch}}$ indices and
+        $x_j = 0$ otherwise.
+\end{enumerate}
+We denote this first candidate by
+\[
+  \hat{s}_{\mathrm{ch}}^{(1)} = s_{\mathrm{ch}}^{\star}.
+\]
+
+\subsection{Stage 3: Cool band recovery and global verification}
+\label{subsec:cool-stage}
+
+Once we have fixed a cruel pattern $\hat{s}_{\mathrm{cr}}$ and selected a Chill
+candidate $\hat{s}_{\mathrm{ch}}^{(1)}$, we move on to the Cool block. We denote
+the Cool region indices by $\mathcal{I}_{\mathrm{cl}}$ with
+$|\mathcal{I}_{\mathrm{cl}}|=n_{\mathrm{cl}}$.
+
+\paragraph{Remaining Hamming weight budget.}
+Define the remaining ones budget for the Cool block as
+\begin{equation}
+  h_{\mathrm{cl,rem}} 
+  = h - \operatorname{hw}(\hat{s}_{\mathrm{cr}}) - \operatorname{hw}(\hat{s}_{\mathrm{ch}}^{(1)}).
+  \label{eq:cl-rem-hw}
+\end{equation}
+If $h_{\mathrm{cl,rem}} \le 0$, then (under this HW assumption) the remaining
+Cool bits should all be zero, and we can set
+\[
+  \hat{s}_{\mathrm{cl}} = 0^{n_{\mathrm{cl}}}.
+\]
+Otherwise we apply a Cool solver, e.g.\ a linear-time or near-linear-time
+procedure such as Babai (nearest-plane) or a cheap enumeration, optionally also
+constrained by $h_{\mathrm{cl,rem}}$.
+
+\paragraph{Cool solver.}
+We treat the Cool solver as a black box:
+\[
+  \hat{s}_{\mathrm{cl}} = \mathrm{RecoverCool}\!\left(
+    A^{\mathrm{red}}, b^{\mathrm{red}},
+    \hat{s}_{\mathrm{cr}}, \hat{s}_{\mathrm{ch}}^{(1)},
+    h_{\mathrm{cl,rem}}
+  \right).
+\]
+In practice this may operate on the Cool columns of $A^{\mathrm{red}}$ with the
+residual
+\[
+  r^{\mathrm{red}} 
+  = \langle\, b^{\mathrm{red}}
+      - A^{\mathrm{red}}_{\mathrm{cr}}\hat{s}_{\mathrm{cr}}
+      - A^{\mathrm{red}}_{\mathrm{ch}}\hat{s}_{\mathrm{ch}}^{(1)}\,\rangle_q.
+\]
+
+\paragraph{Global candidate and verification.}
+We form the full secret candidate
+\[
+  \hat{s}^{(1)} 
+  = \hat{s}_{\mathrm{cr}} \,\Vert\, \hat{s}_{\mathrm{ch}}^{(1)} \,\Vert\, \hat{s}_{\mathrm{cl}},
+\]
+and verify it against the original LWE instance $(A,b)$ via some test, e.g.:
+\[
+  r = \langle As - b\rangle_q,\quad
+  \text{accept if } \|r\| \text{ is consistent with } \chi_e.
+\]
+Equivalently, we can re-use the score function
+$\mathrm{score}(A^{\mathrm{red}}, b^{\mathrm{red}}, \hat{s}^{(1)})$ and accept
+if it exceeds a threshold.
+
+If the verification passes, the attack succeeds. Otherwise we proceed to the
+retry policy.
+
+\subsection{Stage 3.1: Failure, retries and restart policy}
+\label{subsec:retry-policy}
+
+We introduce a failure counter \texttt{fcount} and allow for multiple Chill
+candidates before giving up or restarting.
+
+\paragraph{Enumerating multiple Chill patterns.}
+Beyond the best Chill pattern $\hat{s}_{\mathrm{ch}}^{(1)}$ given by
+\eqref{eq:chill-max-product}, we would like to explore a small number of
+\emph{next-best} patterns:
+\[
+  \hat{s}_{\mathrm{ch}}^{(2)},\ \hat{s}_{\mathrm{ch}}^{(3)},\ \dots
+\]
+ordered by decreasing product probability
+$\prod_{j}p_j^{x_j}(1-p_j)^{1-x_j}$ under the HW constraint. Naively, this is
+a top-$K$ subset selection problem over $\binom{n_{\mathrm{ch}}}{b_{\mathrm{ch}}}$
+patterns.
+
+In practice, one can implement a k-best / beam-style procedure:
+\begin{itemize}
+  \item Start from the top pattern (top $b_{\mathrm{ch}}$ by log-odds).
+  \item Generate ``neighbors'' by swapping one selected bit with one unselected
+        bit, and maintain a priority queue keyed by their probabilities.
+  \item Extract next-best patterns from the queue until a small budget $K$
+        (or \texttt{fcount}) is exhausted.
+\end{itemize}
+For the design notes, it suffices to think of this as a mechanism that yields
+$\hat{s}_{\mathrm{ch}}^{(t)}$ in decreasing order of prior probability.
+
+\paragraph{Retry loop.}
+If $\hat{s}^{(1)}$ fails verification, we decrement \texttt{fcount} and, as
+long as \texttt{fcount} $>0$, we:
+\begin{enumerate}
+  \item Take the next Chill pattern $\hat{s}_{\mathrm{ch}}^{(2)}$,
+        recompute $h_{\mathrm{cl,rem}}$ via \eqref{eq:cl-rem-hw}, and run the
+        Cool solver to get $\hat{s}_{\mathrm{cl}}$.
+  \item Form $\hat{s}^{(2)}$ and verify again.
+  \item Repeat with $\hat{s}_{\mathrm{ch}}^{(3)}, \hat{s}_{\mathrm{ch}}^{(4)}, \dots$
+        until either success or the Chill pattern budget is exhausted.
+\end{enumerate}
+
+\paragraph{Adjusting Chill budget and borrowing from Cool.}
+As part of the retry strategy, we may also adjust the Chill Hamming weight
+budget $b_{\mathrm{ch}}$:
+\begin{itemize}
+  \item Instead of a single $b_{\mathrm{ch}}$, consider a small set
+        \[
+          b_{\mathrm{ch}} \in
+          \left\{
+            b_{\mathrm{ch}}^{(0)},\
+            b_{\mathrm{ch}}^{(0)} \pm 1,\
+            b_{\mathrm{ch}}^{(0)} \pm 2
+          \right\}
+        \]
+        and generate top Chill patterns for each.
+  \item Alternatively, ``borrow'' a small fraction of the expected ones from
+        the Cool budget; for example add $3\text{--}20\%$ of
+        $b_{\mathrm{cl}}^{(0)}$ to $b_{\mathrm{ch}}$ if empirical success
+        improves.
+\end{itemize}
+
+\paragraph{Global restarts.}
+If the Chill-level retries are exhausted (i.e., \texttt{fcount} reaches $0$)
+without success, we can restart at coarser granularity:
+\begin{itemize}
+  \item Restart from Stage~\ref{subsec:chill-stage} with the same
+        $\hat{s}_{\mathrm{cr}}$ but a different scoring seed, or with a
+        slightly different $h$ or $b_{\mathrm{ch}}^{(0)}$.
+  \item In the extreme, restart from Stage~\ref{subsec:cruel-stage} with:
+        \begin{itemize}
+          \item a different cruel HW allocation band $[k_{\min},k_{\max}]$,
+          \item or slightly different assumptions on the global HW $h$.
+        \end{itemize}
+\end{itemize}
+This meta-strategy allows us to escape unlucky initial choices of HW allocation
+or miscalibrated Chill probabilities.
+
+\subsection{Implications and design trade-offs}
+\label{subsec:implications}
+
+We collect here some consequences and trade-offs of the above design.
+
+\paragraph{HW-constrained search and complexity reduction.}
+Both the Cruel and Chill stages respect Hamming-weight constraints, reducing
+state space:
+\begin{itemize}
+  \item Cruel uses
+        $\binom{n_{\mathrm{cr}}}{k}$ patterns (or a small band), instead of
+        $2^{n_{\mathrm{cr}}}$.
+  \item Chill considers patterns of fixed (or near-fixed) weight $b_{\mathrm{ch}}$
+        and only explores a small number of the highest prior probability
+        patterns.
+\end{itemize}
+For sparse secrets, this can be a substantial complexity reduction relative to
+unconstrained enumeration.
+
+\paragraph{Bayesian optimality under independence.}
+Given bitwise probabilities $p_j$ and the constraint
+$\sum_j x_j = b_{\mathrm{ch}}$, maximizing the product
+$\prod_j p_j^{x_j}(1-p_j)^{1-x_j}$ is exactly the Bayes-optimal way to choose a
+pattern under an independent Bernoulli prior. The implementation via sorting
+by log-odds is therefore principled, not ad hoc.
+
+\paragraph{Separation of roles: ML vs.\ statistical score.}
+The ML model is used to produce a ranking over Chill bits (and indirectly over
+Chill patterns), while correctness is ultimately decided by the statistical
+score or direct verification against $(A,b)$. This separation improves
+robustness: even if the ML model is imperfect, the final acceptance is gated by
+a more trusted statistical test.
+
+\paragraph{Interplay with Cool solver.}
+Each Chill candidate entails:
+\begin{itemize}
+  \item one call to the Cool solver;
+  \item one verification against the full LWE system.
+\end{itemize}
+When the Cool solver is very cheap (e.g., simple rounding), we can afford a
+larger \texttt{fcount}. If the Cool solver is itself non-trivial (e.g., small
+enumeration), we may need to keep \texttt{fcount} small or reuse computations
+incrementally.
+
+\paragraph{Sensitivity to HW and region allocation.}
+The scheme relies on:
+\begin{itemize}
+  \item a reasonable estimate of the global HW $h$;
+  \item a reasonable split $(b_{\mathrm{cr}}, b_{\mathrm{ch}}, b_{\mathrm{cl}})$.
+\end{itemize}
+If $h$ is misestimated or too many ones are allocated to Cruel/Chill, the
+remaining budget $h_{\mathrm{cl,rem}}$ in \eqref{eq:cl-rem-hw} may become
+non-positive even though the true secret has ones in the Cool region. Conversely,
+allocating too few ones to Chill may offload too much work to Cool, diminishing
+the benefit of ML ranking. This motivates the band-based and restart strategies
+discussed above.
+
+\paragraph{Calibration of Chill probabilities.}
+Poorly calibrated $p_j$ (e.g., strongly over-confident but systematically
+wrong) can lead the top Chill pattern to systematically miss the true one.
+Enumerating multiple top patterns partially mitigates this, but at some cost.
+In practice:
+\begin{itemize}
+  \item calibration of the classifier (e.g.\ via Platt scaling, isotonic
+        regression, or regularization) is important;
+  \item ablation studies (turning features on/off) help to understand which
+        $p_j$ are informative.
+\end{itemize}
+
+\paragraph{Chill/Cool boundary and Z-shape profile.}
+The utility of the Chill strategy depends on the quality of the
+Cruel/Chill/Cool split induced by the variance (Z-shape) profile. If the
+boundary between Chill and Cool is ill-placed, bits that are still ``hard''
+may leak into Cool or vice versa, affecting both the ML ranking and the
+complexity of the Cool solver.
+
+\subsection{Possible refinements and future variants}
+\label{subsec:refinements}
+
+We list some refinements that can be explored once the basic scheme is
+implemented.
+
+\paragraph{Dynamic Chill HW sets.}
+Instead of a single $b_{\mathrm{ch}}$, consider a small set of candidate
+Hamming weights:
+\[
+  b_{\mathrm{ch}} \in
+  \{b_{\mathrm{ch}}^{(0)}-1,\ b_{\mathrm{ch}}^{(0)},\ b_{\mathrm{ch}}^{(0)}+1,\dots\}.
+\]
+For each $b_{\mathrm{ch}}$ in this set, one can generate one or a few top Chill
+patterns and evaluate them via the Cool solver and the global score. This
+allows the data to ``choose'' a slightly different split than the initial
+prior.
+
+\paragraph{Soft HW priors.}
+Rather than enforcing a hard HW constraint in Chill, one can treat $h$ and the
+region-wise $b_{\mathrm{cr}}, b_{\mathrm{ch}}, b_{\mathrm{cl}}$ as random
+variables with priors, and incorporate a penalty for deviation into the score
+function. In practice this amounts to adding a prior term
+$\log \Pr(\operatorname{hw}(s_{\mathrm{ch}}))$ into the log-likelihood.
+
+\paragraph{Incremental score updates.}
+When moving from one Chill pattern to a neighbor (e.g.\ swapping one bit from 0
+to 1 and another from 1 to 0), one can update the statistical score
+incrementally rather than recomputing from scratch. This is particularly
+relevant if the score is a sum over dual inner products or per-row residuals.
+
+\paragraph{Hierarchical search policies.}
+A practical strategy is to use a two-level search:
+\begin{itemize}
+  \item a cheap pass with small \texttt{fcount}, narrow HW bands and aggressive
+        thresholds, to catch ``easy'' instances;
+  \item if that fails, a more expensive pass with larger \texttt{fcount},
+        wider HW bands, or more Chill patterns, possibly combined with
+        slightly stronger lattice reduction.
+\end{itemize}
+This yields a tunable trade-off between average and worst-case running time.
+
+
+\end{document}
+% end of file
