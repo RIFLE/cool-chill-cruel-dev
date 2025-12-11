@@ -1,0 +1,6 @@
+MARK: 2025-12-11
+- Added timeout guardrails and optional slicing in cool-plus-cruel-equals-dual/repr-LWE-benchmarking/reproduce.py:
+  - Enforce PREPROC_TIMEOUT/CNC_TIMEOUT >= CNC_MIN_TIMEOUT (default 1800s).
+  - Allow limiting runs via CNC_MAX_RUNS env var.
+- MARK2: Default quicker smoke run (CNC_MIN_TIMEOUT defaults to 900s and CNC_MAX_RUNS defaults to 1) for faster iteration; override via env vars.
+- MARK3: Added metrics logging for C&C (best/avg accuracies and ones recall split into CRUEL/COOL/ALL) and ground-truth vs best candidate display in repr-LWE-benchmarking/LWE-benchmarking/src/cruel_cool/main.py plus candidate passthrough from single_worker_attack.py.

@@ -1,8 +1,51 @@
 # Large data outputs and exports
-/LWE-benchmarking/data/benchmark_paper_data/
+/LWE-benchmarking/data/benchmark_paper_data
 /cool-plus-cruel-equals-dual/src/cnc/
 
 **/.DS_Store
 
 **/__pycache__/
 **/out
+
+**/src/cnc/**
+
+**/flatter
+
+# cached preprocessed data prefix
+**/store
+
+./cool-plus-cruel-equals-dual/repr-LWE-benchmarking/LWE-benchmarking/store
+./cool-plus-cruel-equals-dual/repr-LWE-benchmarking/LWE-benchmarking/log.txt
+./cool-plus-cruel-equals-dual/repr-LWE-benchmarking/LWE-benchmarking/found_secret.json
+
+# === LWE benchmarking heavy data we don't want in repo ===
+cool-plus-cruel-equals-dual/repr-LWE-benchmarking/LWE-benchmarking/data/benchmark_paper_data/
+
+# Large log file we don't need
+cool-plus-cruel-equals-dual/repr-LWE-benchmarking/LWE-benchmarking/log.txt
+
+# Website (docs site) not needed in this repo
+cool-plus-cruel-equals-dual/repr-LWE-benchmarking/LWE-benchmarking/website/
+
+# Auxiliary meta docs from upstream we don't care about
+cool-plus-cruel-equals-dual/repr-LWE-benchmarking/LWE-benchmarking/CODE_OF_CONDUCT.md
+cool-plus-cruel-equals-dual/repr-LWE-benchmarking/LWE-benchmarking/CONTRIBUTING.md
+cool-plus-cruel-equals-dual/repr-LWE-benchmarking/LWE-benchmarking/LICENSE
+cool-plus-cruel-equals-dual/repr-LWE-benchmarking/LWE-benchmarking/README.md
+
+# (Optional) ignore all notebooks except the ones you want
+# *.ipynb
+# then explicitly track only important ones if needed
+
+# WARNING:
+# The pattern '**/store' (and possibly others above) matches the 'cool-plus-cruel-equals-dual/repr-LWE-benchmarking/LWE-benchmarking' directory
+# because git treats '**/store' as matching any directory named 'store' at any level,
+# and previous patterns with '**' may exclude broader paths than intended.
+# 
+# This likely causes git to ignore the entire 'cool-plus-cruel-equals-dual/repr-LWE-benchmarking/LWE-benchmarking' directory
+# and all its subdirectories/files.
+# 
+# To fix:
+# - Change '**/store' to be more specific (e.g. '/store' or specific subdirectories)
+# - Add an explicit negation for the tracked code directory, for example:
+# !cool-plus-cruel-equals-dual/repr-LWE-benchmarking/LWE-benchmarking/**

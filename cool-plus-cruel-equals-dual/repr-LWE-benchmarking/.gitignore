@@ -1,1 +1,3 @@
-LWE-benchmarking
+./LWE-benchmarking/store
+./LWE-benchmarking/log.txt
+./LWE-benchmarking/found_secret.json

@@ -248,6 +248,19 @@ def main():
     with open(os.path.join(rel_path_to_inputs, "atk_params.json"), "r") as f:
         atk_params = json.load(f)
 
+    # MARK: added guardrail timeouts and optional slicing for smoke tests
+    # MARK2: default to a quick smoke run (first param) with shorter timeout unless overridden
+    min_timeout = int(os.environ.get("CNC_MIN_TIMEOUT", 900))
+    max_runs = os.environ.get("CNC_MAX_RUNS", "1")
+    for param in atk_params:
+        param['PREPROC_TIMEOUT'] = max(param.get('PREPROC_TIMEOUT', 0), min_timeout)
+        param['CNC_TIMEOUT'] = max(param.get('CNC_TIMEOUT', 0), min_timeout)
+    if max_runs:
+        try:
+            atk_params = atk_params[:int(max_runs)]
+        except ValueError:
+            pass  # ignore invalid override and run all
+
     for param in atk_params:
         results = cnc_attack(
             INPUT_A=os.path.join(rel_path_to_inputs, param['INPUT_A']),
