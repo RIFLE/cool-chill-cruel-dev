@@ -5,25 +5,25 @@
 \begin{document}
 
 \title{
-  Title of This Paper     %The title of this paper
+  Cool–Chill–Cruel: ML-Guided Three-Band Attack on LWE     %The title of this paper
 }
 \author{
-  First Author           %The name of the first author
+  MAMANCHUK Mykola           %The name of the first author
   \thanks{
-    Affiliation1, Address1,   %The affiliation and address of the first author
-    (E-mail addresses are placed here if you like.)
+    % NOTE: I need to correctly state this where appropriate as Kunihiro-sensei told: "This work was supported by JST CREST Grant Number JPMJCR2113 and JSPS KAKENHI Grant Number JP23K21667."
+    University of Tsukuba, nicolas.rs792@gmail.com,   
   }
   \and
-  Second Author          %The name of the second author
+  KUNIHIRO Noboru          %The name of the second author
   \thanks{ %If this is same as the first author, write \samethanks{1}.
-    Affiliation2, Address2  %The affiliation and address of the second author
+    University of Tsukuba, Address2  %The affiliation and address of the second author
   }
 }
 \abstract{
-  In this paper ....  % Abstract of this paper
+  We revisit secret recovery for sparse-binary LWE under the Cool & Cruel paradigm and introduce Cool-Chill-Cruel, a three-band extension tailored to the Z-shape variance profile observed after lattice reduction on stacked q-ary embeddings. In C+C, “cruel” coordinates are enumerated first, and the remaining “cool” part is solved quickly. We show that many practical instances exhibit a sloping intermediate region; treating this Chill band explicitly can reduce overall recovery time.Our method: stack BKZ-reduced blocks and compute the column-wise variance profile; split columns into Cruel/Chill/Cool; guess Cruel part by bruteforcing; for Chill, train a lightweight ML model to estimate the probability that each bit equals 1, rank coordinates by confidence, and perform a budgeted small-width search, verifying every candidate with the same statistical score; finish Cool by rounding/Babai on the reduced subsystem. CCC preserves the low-memory nature of C+C while prioritizing effort where the variance slope is informative. We outline design choices, variance thresholds, dual scoring, classifier, and show that CCC narrows the time gap on instances where the Z-shape has a broad slope, without changing correctness criteria.
 }
 \keywords{
-  keyword1, keyword2, ... %Index terms of this paper
+  LWE, ML, Security Analysis, Sparse Binary Secrets %Index terms of this paper
 }
 
 \maketitle
@@ -37,10 +37,51 @@ The contents of the first section.
 The contents of the second section.
 
 \begin{thebibliography}{9}
-\bibitem{a}
-Authors, ``Title,'' {\em Journal}, Pages, etc...
-\bibitem{b}
-Authors, {\em Book title}, Publisher, Year, etc...
+
+\bibitem{CoolCruel}
+N.~Nolte, M.~Malhou, E.~Wenger, S.~Stevens, C.~Y.~Li, F.~Charton, and K.~Lauter,
+``The Cool and the Cruel: Separating Hard Parts of LWE Secrets,''
+in {\em Progress in Cryptology -- AFRICACRYPT 2024:
+15th International Conference on Cryptology in Africa},
+Lecture Notes in Computer Science, vol.~14861, pp.~428--453,
+Springer, 2024.
+
+\bibitem{CoolCruelDual}
+C.~Y.~Li, E.~Wenger, N.~Nolte, E.~Saxena, and K.~Lauter,
+``Cool + Cruel = Dual, and new benchmarks for sparse LWE,''
+{\em Cryptology ePrint Archive}, Report 2025/1002, 2025.
+
+\bibitem{Albrecht2017Dual}
+M.~R.~Albrecht,
+``On Dual Lattice Attacks Against Small-Secret LWE and Parameter Choices in HElib and SEAL,''
+in {\em Advances in Cryptology -- EUROCRYPT 2017:
+36th Annual International Conference on the Theory and Applications of Cryptographic Techniques},
+Lecture Notes in Computer Science, vol.~10210, pp.~103--129,
+Springer, 2017.
+
+\bibitem{SALSA}
+E.~Wenger, M.~Chen, F.~Charton, and K.~E.~Lauter,
+``SALSA: Attacking Lattice Cryptography with Transformers,''
+in {\em Advances in Neural Information Processing Systems 35 (NeurIPS 2022)},
+pp.~34981--34994, 2022.
+
+\bibitem{SALSAPicante}
+C.~Y.~Li, J.~Sot\'akov\'a, E.~Wenger, M.~Malhou, E.~Garcelon, F.~Charton, and K.~Lauter,
+``SALSA PICANTE: a machine learning attack on LWE with binary secrets,''
+in {\em Proceedings of the 2023 ACM SIGSAC Conference on Computer and Communications Security (CCS~'23)},
+pp.~2606--2620, ACM, 2023.
+
+\bibitem{SALSAVerde}
+C.~Y.~Li, E.~Wenger, Z.~Allen-Zhu, F.~Charton, and K.~E.~Lauter,
+``SALSA VERDE: a machine learning attack on Learning With Errors with sparse small secrets,''
+in {\em Proceedings of the 37th Conference on Neural Information Processing Systems (NeurIPS 2023)},
+pp.~53343--53361, 2024.
+
+\bibitem{SALSAFresca}
+S.~Stevens, E.~Wenger, C.~Y.~Li, N.~Nolte, E.~Saxena, F.~Charton, and K.~E.~Lauter,
+``SALSA FRESCA: Angular Embeddings and Pre-Training for ML Attacks on Learning With Errors,''
+{\em Cryptology ePrint Archive}, Report 2024/150, 2024.
+
 \end{thebibliography}
 
 \end{document}
