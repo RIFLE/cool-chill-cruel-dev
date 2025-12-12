@@ -1,0 +1,47 @@
+% SCIS 2026 English manuscript (for LaTeX2e)
+\documentclass[a4paper]{article}
+\usepackage{scis2026e}
+
+\begin{document}
+
+\title{
+  Title of This Paper     %The title of this paper
+}
+\author{
+  First Author           %The name of the first author
+  \thanks{
+    Affiliation1, Address1,   %The affiliation and address of the first author
+    (E-mail addresses are placed here if you like.)
+  }
+  \and
+  Second Author          %The name of the second author
+  \thanks{ %If this is same as the first author, write \samethanks{1}.
+    Affiliation2, Address-2  %The affiliation and address of the second author
+  }
+}
+\abstract{
+  In this paper ....  % Abstract of this paper
+}
+\keywords{
+  keyword1, keyword2, ... %Index terms of this paper
+}
+
+\maketitle
+
+\section{The First Section}
+
+The contents of the first section.
+
+\section{The Second Section}
+
+The contents of the second section.
+
+\begin{thebibliography}{9}
+\bibitem{a}
+Authors, ``Title,'' {\em Journal}, Pages, etc...
+\bibitem{b}
+Authors, {\em Book title}, Publisher, Year, etc...
+\end{thebibliography}
+
+\end{document}
+% end of file

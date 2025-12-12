@@ -11,6 +11,8 @@
 
 **/flatter
 
+paper/**/*.pdf
+
 # cached preprocessed data prefix
 **/store
 
