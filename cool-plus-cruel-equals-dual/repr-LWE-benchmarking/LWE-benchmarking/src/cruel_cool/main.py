@@ -35,19 +35,22 @@ def _expand_candidate(partial, full_dim, bf_indices):
 def _section_metrics(gt, cand, bf_indices):
     gt = np.asarray(gt).reshape(-1)
     cand = np.asarray(cand).reshape(-1)
+    gt_bits = (gt != 0)
+    cand_bits = (cand != 0)
 
     mask_bf = np.zeros_like(gt, dtype=bool)
     mask_bf[bf_indices] = True
     mask_cool = ~mask_bf
 
     def acc(mask):
-        return (gt[mask] == cand[mask]).mean() if mask.sum() else 0.0
+        # bitwise accuracy (0 vs non-zero), per user request
+        return (gt_bits[mask] == cand_bits[mask]).mean() if mask.sum() else 0.0
 
     def ones_recall(mask):
-        gt_ones = (gt[mask] != 0)
+        gt_ones = gt_bits[mask]
         if gt_ones.sum() == 0:
             return 0.0
-        return ((cand[mask] != 0) & gt_ones).sum() / gt_ones.sum()
+        return (cand_bits[mask] & gt_ones).sum() / gt_ones.sum()
 
     return {
         "overall_acc": acc(np.ones_like(gt, dtype=bool)),
@@ -137,14 +140,14 @@ def parse_args(default_args=None):
         default=5,
     )
     parser.add_argument("--seed", type=int, help="seed", default=0)
-    parser.add_argument("--bf_max_data", type=int, help="max data", default=30000)
+    parser.add_argument("--bf_max_data", type=int, help="max data", default=20000)
     parser.add_argument("--greedy_max_data", type=int, help="max data", default=None)
     parser.add_argument("--bf_dim", type=int, help="brute force dim", default=20)
     parser.add_argument("--keep_n_tops", type=int, help="keep n tops", default=10)
     parser.add_argument(
         "--check_every_n_batches", type=int, help="check every n batches", default=10000
     )
-    parser.add_argument("--batch_size", type=int, help="batch size", default=10000)
+    parser.add_argument("--batch_size", type=int, help="batch size", default=4000)
     parser.add_argument(
         "--device",
         type=str,
@@ -224,7 +227,14 @@ def worker(args, device, start, stop):
 
     # MARK: metrics logging
     try:
-        gt_secret = np.load(os.path.join(args.path, "secret.npy"))
+        # Prefer per-(h,seed) secret file (1D); secret.npy may contain many secrets (2D).
+        gt_single_path = os.path.join(args.path, f"secret_{args.full_hw}_{args.seed}.npy")
+        if os.path.isfile(gt_single_path):
+            gt_secret = np.load(gt_single_path)
+        else:
+            gt_secret = np.load(os.path.join(args.path, "secret.npy"))
+            if getattr(gt_secret, "ndim", 1) == 2:
+                gt_secret = gt_secret[:, 0]
         if full_cand is not None:
             cand_array = full_cand.numpy().reshape(1, -1)
         else:
@@ -248,6 +258,27 @@ def worker(args, device, start, stop):
         best_cruel, best_cool = split_str(best_vec, bf_indices)
         logger.info(f"GROUND TRUTH | CRUEL: {gt_cruel} | COOL: {gt_cool}")
         logger.info(f"BEST CANDIDATE | CRUEL: {best_cruel} | COOL: {best_cool}")
+        avg_vec = metrics["avg_vec"]
+        avg_cruel, avg_cool = split_str(avg_vec, bf_indices)
+        logger.info(f"AVERAGE CANDIDATE | CRUEL: {avg_cruel} | COOL: {avg_cool}")
+
+        # Helpful debugging / tracking
+        gt_bits = (np.asarray(gt_secret).reshape(-1) != 0)
+        cand_bits = (np.asarray(best_vec).reshape(-1) != 0)
+        mismatch = np.where(gt_bits != cand_bits)[0].tolist()
+        logger.info(f"MISMATCH bits count: {len(mismatch)} (first 30 idx): {mismatch[:30]}")
+        logger.info(f"GROUND TRUTH nonzeros idx: {np.where(gt_bits)[0].tolist()}")
+        logger.info(f"BEST CANDIDATE nonzeros idx: {np.where(cand_bits)[0].tolist()}")
+
+        def diff_bits(a: str, b: str) -> str:
+            return "".join("^" if x != y else " " for x, y in zip(a, b))
+
+        logger.info(
+            f"DIFF | CRUEL: {diff_bits(gt_cruel, best_cruel)} | COOL: {diff_bits(gt_cool, best_cool)}"
+        )
+        logger.info(
+            f"DIFF_AVG | CRUEL: {diff_bits(gt_cruel, avg_cruel)} | COOL: {diff_bits(gt_cool, avg_cool)}"
+        )
     except Exception as e:
         logger.warning(f"metrics computation failed: {e}")
 

@@ -241,10 +241,22 @@ class Attacker:
         err_pred = (self.origA @ cand - self.origB) % self.origQ
         err_pred[err_pred > self.origQ // 2] -= self.origQ
         return (np.std(err_pred) < 2 * self.sigma).item()
+
+    def secret_err_std(self, cand) -> float:
+        """
+        Return std dev of predicted error for a full secret candidate.
+        Lower is better; success criterion is std < 2*sigma (see secret_found).
+        """
+        cand = cand.cpu().numpy()
+        err_pred = (self.origA @ cand - self.origB) % self.origQ
+        err_pred[err_pred > self.origQ // 2] -= self.origQ
+        return float(np.std(err_pred))
     
     def check_partial_candidates(
         self, cands, RAs_G, RBs_G, which="linear", possible_values=[1, 2, 3]
     ):
+        best_full = None
+        best_std = float("inf")
         for cand in cands:
             if which == "greedy":
                 full_cand = self.greedy_secret_completion(cand, RAs_G, RBs_G)
@@ -254,13 +266,17 @@ class Attacker:
                 )
             else:
                 raise ValueError(f'unknown method for secret completion "{which}"')
-            found = self.secret_found(full_cand)
+            std = self.secret_err_std(full_cand)
+            if std < best_std:
+                best_std = std
+                best_full = full_cand.cpu()
+            found = (std < 2 * self.sigma)
             
             if found:
                 logger.info(f"SUCCESS! secret non zeros {full_cand.cpu().numpy().nonzero()}")
-                return True, full_cand.cpu()
+                return True, full_cand.cpu(), std
            
-        return False, None
+        return False, best_full, best_std
 
     @torch.inference_mode()
     def linear_secret_completion(self, cand, RAs_G, RBs_G, possible_values):
@@ -410,6 +426,9 @@ class Attacker:
         else:
             brute_force_fn = brute_force_one_batch
 
+        best_full_cand = None
+        best_full_std = float("inf")
+
         for hamming_weight, (start, stop) in hw_idxs.items():
             logger.info(
                 f"hamming weight: {hamming_weight}, start: {start}, stop: {stop}"
@@ -446,9 +465,12 @@ class Attacker:
                     batch_counter > 0
                     and batch_counter % self.check_every_n_batches == 0
                 ):
-                    found, full_cand = self.check_partial_candidates(
+                    found, full_cand, full_std = self.check_partial_candidates(
                         top_n[1], RAs_G, RBs_G, possible_values=possible_values
                     )
+                    if full_cand is not None and full_std < best_full_std:
+                        best_full_std = full_std
+                        best_full_cand = full_cand
                     if found:
                         return True, top_n[1].detach().cpu(), self.dim_selection_for_bf, full_cand
                     top_n = [
@@ -465,13 +487,16 @@ class Attacker:
             logger.info(
                 f"finalizing HW {hamming_weight}, last check here, ran through {batch_counter} batches"
             )
-            found, full_cand = self.check_partial_candidates(
+            found, full_cand, full_std = self.check_partial_candidates(
                 top_n[1], RAs_G, RBs_G, possible_values=possible_values
             )
+            if full_cand is not None and full_std < best_full_std:
+                best_full_std = full_std
+                best_full_cand = full_cand
             if found:
                 return True, top_n[1].detach().cpu(), self.dim_selection_for_bf, full_cand
         logger.info("done, secret not found")
-        return False, top_n[1].detach().cpu(), self.dim_selection_for_bf, None
+        return False, top_n[1].detach().cpu(), self.dim_selection_for_bf, best_full_cand
 
     def get_batch_size(self, batch_size, hw, possible_values, len_data):
         """Get max batch size given the bottleneck (secret_cands @ RAs.T) of

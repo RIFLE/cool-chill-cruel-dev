@@ -1,0 +1,53 @@
+Cool & Cruel complexity essentials
+
+Notation:
+- n: full secret length.
+- d: brute-force dimension (bf_dim).
+- h_max: maximum brute-force HW (max_bf_hw).
+- B: GPU batch size (batch_size).
+- m_bf: brute-force data size (bf_max_data).
+- m_g: greedy/linear data size (greedy_max_data).
+- β, β₂: BKZ block sizes (BKZ_BLOCK_SIZE, BKZ_BLOCK_SIZE2).
+- P: preprocessing time; A_red/B_red produced by BKZ/reduction.
+- Σ: sum over h.
+
+Brute-force (Cruel) stage:
+- Combinatorial search space: N_comb = Σ_{h=1..h_max} C(d, h).
+- Total matmul work (dominant): O(N_comb * m_bf * d). Each candidate hits m_bf rows, inner products of length d.
+- Batches: number of batches ≈ N_comb / B. Per-batch cost O(B * m_bf * d).
+- VRAM: O(B * d + m_bf * d) for candidate and data tensors.
+
+Cool/Completion stage:
+- Linear/greedy completion costs are polynomial and much smaller than brute force: typically O(m_g * d^2) or less, often negligible vs. brute-force enumeration.
+
+Preprocessing (BKZ/reduction):
+- Heuristic BKZ cost grows super-polynomially in block size, often modeled as exp(O(β log β)). Using two stages (β, β₂) compounds the cost.
+- Independent of brute-force combinatorics, but larger β improves reduction and can shrink effective search.
+
+Overall runtime (single GPU, single worker):
+- T_total ≈ P(β, β₂) + C * N_comb * m_bf * d / Throughput(B, VRAM)
+  where C folds in implementation constants and GPU throughput; if batches are smaller due to VRAM, effective throughput drops.
+
+Memory/VRAM constraints:
+- Peak VRAM ~ O(B * d + m_bf * d). Reducing B or m_bf lowers VRAM; reducing d or h_max shrinks both VRAM and combinatorial load.
+
+Parallelism:
+- If work is split over W workers/devices, the brute-force range divides roughly by W: T_bruteforce ≈ (N_comb / W) * (m_bf * d / throughput_per_device).
+
+Key levers to tune complexity:
+- Exponential levers: d (bf_dim) and h_max (max_bf_hw). Lowering either cuts N_comb dramatically.
+- Linear levers: B, m_bf, m_g. Lowering them reduces VRAM and per-batch time, not the total search space.
+- Preprocessing lever: β/β₂. Higher β → heavier P but better reduction; lower β → faster P but potentially harder search.
+
+Success/failure vs. cost trade-offs:
+- Higher β, larger m_bf, larger d/h_max improve success odds but raise time/VRAM.
+- Lower β, smaller m_bf, smaller d/h_max or shorter timeouts induce more failures/timeouts but run faster.
+
+Explicit upper bound:
+- N_comb ≤ (e * d / h_max)^{h_max} (from binomial upper bounds).
+- T_bruteforce ∝ N_comb * m_bf * d.
+- T_total ≈ P(β, β₂) + k * N_comb * m_bf * d, with k depending on batch scheduling and GPU throughput.
+
+Practical checklist:
+- If timeouts/OOM: reduce h_max and/or d; then reduce B/m_bf; optionally lower β/β₂.
+- If too many successes/easy: raise β/β₂, raise h_max (if VRAM allows), raise d, increase m_bf, or loosen timeouts.
