@@ -241,7 +241,7 @@ class Attacker:
         err_pred = (self.origA @ cand - self.origB) % self.origQ
         err_pred[err_pred > self.origQ // 2] -= self.origQ
         return (np.std(err_pred) < 2 * self.sigma).item()
-
+    
     def secret_err_std(self, cand) -> float:
         """
         Return std dev of predicted error for a full secret candidate.

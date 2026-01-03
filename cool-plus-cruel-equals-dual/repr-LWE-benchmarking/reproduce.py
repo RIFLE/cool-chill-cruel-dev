@@ -15,6 +15,7 @@ import sys
 import shutil
 import re
 import hashlib
+import glob
 import numpy as np
 
 
@@ -105,6 +106,7 @@ def compute_varcut_for_trainA(
     beta: float,
     chill_min: int,
     chill_max: int,
+    cruel_max: int | None = None,
     adjust_step: float,
     adjust_max_iter: int,
 ) -> dict:
@@ -174,6 +176,25 @@ def compute_varcut_for_trainA(
             if len(Ich) <= int(chill_max):
                 break
 
+    # MARK: optional cap on Icruel size (Stage-1 feasibility guardrail)
+    # This is *disabled by default*; enable via CNC_CRUEL_MAX_SIZE / CNC_VARCUT_CRUEL_MAX_SIZE.
+    icruel_before_cap = None
+    if cruel_max is not None:
+        cruel_max = int(max(1, cruel_max))
+        if len(Icr) > cruel_max:
+            guardrail["huge_cruel"] = True
+            guardrail["cruel_capped"] = True
+            icruel_before_cap = sorted(Icr)
+            moved = icruel_before_cap[cruel_max:]
+            Icr = icruel_before_cap[:cruel_max]
+            # push the tail into chill (so Chill model can learn/predict it), then re-partition.
+            Ich = sorted(set(Ich).union(moved))
+            Ico = sorted(list(set(range(n)) - set(Icr) - set(Ich)))
+        else:
+            guardrail["cruel_capped"] = False
+    else:
+        guardrail["cruel_capped"] = False
+
     # If non-contiguous chill, trim to largest contiguous "middle" segment (CCC assumption).
     old_Ich = Ich[:]
     segs = _segments(Ich)
@@ -220,6 +241,8 @@ def compute_varcut_for_trainA(
         "alpha_final": float(alpha),
         "beta_final": float(beta),
         "adjusted_alpha_beta": bool(guardrail.get("alpha_beta_adjusted")),
+        "cruel_max": int(cruel_max) if cruel_max is not None else None,
+        "icruel_before_cap": icruel_before_cap,
         "v_head": v_head,
         "v_tail": v_tail,
         # thresholds in v-space (dimensionless) and q-space
@@ -392,6 +415,18 @@ def _cache_md5(parts: list) -> str:
     IMPORTANT: keep delimiter and stringification stable; tests rely on this.
     """
     return hashlib.md5("|".join(map(str, parts)).encode()).hexdigest()
+
+
+def _cache_has_file(root: str, filename: str) -> bool:
+    """
+    Best-effort cache completeness check (recursive).
+    Used to avoid treating partially-created cache dirs as valid.
+    """
+    try:
+        pat = os.path.join(str(root), "**", str(filename))
+        return bool(glob.glob(pat, recursive=True))
+    except Exception:
+        return False
 
 
 def compute_preproc_cache_key(
@@ -999,15 +1034,20 @@ def cnc_attack(
 
     os.makedirs(PREPROC_DUMP_DIR, exist_ok=True)
     if (not DISABLE_CACHE) and os.path.isdir(PREPROC_CACHE_DIR):
-        try:
-            shutil.copytree(PREPROC_CACHE_DIR, PREPROC_DUMP_DIR, dirs_exist_ok=True)
-            preproc_cache_hit = True
-            preproc_wall_time = 0.0
-            print(f"Reusing cached preprocessing from {PREPROC_CACHE_DIR}")
-            logfile.writelines([f"Reusing cached preprocessing from {PREPROC_CACHE_DIR}\n"])
-        except Exception as exc:
-            print(f"Cache reuse failed ({exc}), falling back to preprocessing.")
+        if not _cache_has_file(PREPROC_CACHE_DIR, "params.pkl"):
+            # Corrupt / incomplete cache (e.g. created then interrupted). Ignore it.
             preproc_cache_hit = False
+            logfile.writelines([f"Preproc cache incomplete (missing params.pkl); ignoring: {PREPROC_CACHE_DIR}\n"])
+        else:
+            try:
+                shutil.copytree(PREPROC_CACHE_DIR, PREPROC_DUMP_DIR, dirs_exist_ok=True)
+                preproc_cache_hit = True
+                preproc_wall_time = 0.0
+                print(f"Reusing cached preprocessing from {PREPROC_CACHE_DIR}")
+                logfile.writelines([f"Reusing cached preprocessing from {PREPROC_CACHE_DIR}\n"])
+            except Exception as exc:
+                print(f"Cache reuse failed ({exc}), falling back to preprocessing.")
+                preproc_cache_hit = False
     elif require_preproc_cache:
         raise RuntimeError(
             f"CNC_REQUIRE_PREPROC_CACHE=1 but preproc cache not found: {PREPROC_CACHE_DIR}"
@@ -1033,13 +1073,34 @@ def cnc_attack(
         logfile.writelines([f"-> {preproc_cmd}\n"])
 
         T0 = time()
-        with subprocess.Popen(preproc_cmd, stdout=PIPE, stderr=subprocess.STDOUT, bufsize=1, universal_newlines=True, shell=True) as p, StringIO() as outbuf:
+        with subprocess.Popen(
+            preproc_cmd,
+            stdout=PIPE,
+            stderr=subprocess.STDOUT,
+            bufsize=1,
+            universal_newlines=True,
+            shell=True,
+        ) as p, StringIO() as outbuf:
             for line in p.stdout:
                 print(line, end='')
                 outbuf.write(line)
             output = outbuf.getvalue()
         rc = p.returncode
         preproc_wall_time = time() - T0
+
+        # NOTE: preprocess.py is a generator that is commonly run under a wall-time budget.
+        # GNU `timeout` returns 124 when the time budget is hit. That is *not* necessarily an error
+        # for our pipeline as long as it produced usable data_*.prefix + params.pkl.
+        if rc == 124:
+            logfile.writelines([f"preprocess.py hit timeout (rc=124) after {PREPROC_TIMEOUT}s; proceeding with partial output.\n"])
+            print(f"preprocess.py hit timeout (rc=124) after {PREPROC_TIMEOUT}s; proceeding with partial output.")
+        elif rc != 0:
+            if "No module named 'fpylll'" in output:
+                raise RuntimeError(
+                    "preprocess.py failed because fpylll is missing in this Python environment.\n"
+                    "Fix: install it (recommended: `conda install -c conda-forge fpylll`) or run reproduce.py from the env that has it."
+                )
+            raise RuntimeError(f"preprocess.py failed (rc={rc}). See log for details.")
 
         print("preprocessing timings")
         print(f"wall: {preproc_wall_time}")
@@ -1054,6 +1115,9 @@ def cnc_attack(
 
         # Save a copy to cache for reuse in future runs.
         try:
+            # If cache dir exists but is incomplete, remove it so we can overwrite safely.
+            if os.path.isdir(PREPROC_CACHE_DIR) and (not _cache_has_file(PREPROC_CACHE_DIR, "params.pkl")):
+                shutil.rmtree(PREPROC_CACHE_DIR)
             if cache_overwrite and os.path.isdir(PREPROC_CACHE_DIR):
                 shutil.rmtree(PREPROC_CACHE_DIR)
             if cache_overwrite or (not os.path.isdir(PREPROC_CACHE_DIR)):
@@ -1068,14 +1132,18 @@ def cnc_attack(
 
     # If we have cached LWE samples, reuse them; otherwise generate.
     if (not DISABLE_CACHE) and os.path.isdir(SAMPLE_CACHE_DIR):
-        try:
-            shutil.copytree(SAMPLE_CACHE_DIR, SAMPLE_DUMP_DIR, dirs_exist_ok=True)
-            sample_cache_hit = True
-            print(f"Reusing cached LWE samples from {SAMPLE_CACHE_DIR}")
-            logfile.writelines([f"Reusing cached LWE samples from {SAMPLE_CACHE_DIR}\n"])
-        except Exception as exc:
-            print(f"Sample cache reuse failed ({exc}), falling back to generation.")
+        if not os.path.exists(os.path.join(SAMPLE_CACHE_DIR, "train_A.npy")):
             sample_cache_hit = False
+            logfile.writelines([f"Sample cache incomplete (missing train_A.npy); ignoring: {SAMPLE_CACHE_DIR}\n"])
+        else:
+            try:
+                shutil.copytree(SAMPLE_CACHE_DIR, SAMPLE_DUMP_DIR, dirs_exist_ok=True)
+                sample_cache_hit = True
+                print(f"Reusing cached LWE samples from {SAMPLE_CACHE_DIR}")
+                logfile.writelines([f"Reusing cached LWE samples from {SAMPLE_CACHE_DIR}\n"])
+            except Exception as exc:
+                print(f"Sample cache reuse failed ({exc}), falling back to generation.")
+                sample_cache_hit = False
     elif require_sample_cache:
         raise RuntimeError(
             f"CNC_REQUIRE_SAMPLE_CACHE=1 but sample cache not found: {SAMPLE_CACHE_DIR}"
@@ -1102,8 +1170,14 @@ def cnc_attack(
         print(f"-> {gen_b_cmd}")
         logfile.writelines([f"-> {gen_b_cmd}\n"])
 
-        with subprocess.Popen(gen_b_cmd, stdout=PIPE, stderr=subprocess.STDOUT, bufsize=1, universal_newlines=True, shell=True) as p, \
-            StringIO() as outbuf:
+        with subprocess.Popen(
+            gen_b_cmd,
+            stdout=PIPE,
+            stderr=subprocess.STDOUT,
+            bufsize=1,
+            universal_newlines=True,
+            shell=True,
+        ) as p, StringIO() as outbuf:
             for line in p.stdout:
                 print(line, end='')
                 outbuf.write(line)
@@ -1111,9 +1185,13 @@ def cnc_attack(
         rc = p.returncode
 
         logfile.writelines(output)
+        if rc != 0:
+            raise RuntimeError(f"generate_A_b.py (actions secrets) failed (rc={rc}). See log for details.")
 
         # Save samples to cache for reuse.
         try:
+            if os.path.isdir(SAMPLE_CACHE_DIR) and (not os.path.exists(os.path.join(SAMPLE_CACHE_DIR, "train_A.npy"))):
+                shutil.rmtree(SAMPLE_CACHE_DIR)
             if cache_overwrite and os.path.isdir(SAMPLE_CACHE_DIR):
                 shutil.rmtree(SAMPLE_CACHE_DIR)
             if cache_overwrite or (not os.path.isdir(SAMPLE_CACHE_DIR)):
@@ -1155,6 +1233,8 @@ def cnc_attack(
             chill_max_env = os.environ.get("CNC_CHILL_MAX_SIZE")
             chill_max_frac = float(os.environ.get("CNC_CHILL_MAX_FRAC", 0.5))
             chill_max = int(chill_max_env) if chill_max_env else max(chill_min, int(round(chill_max_frac * N)))
+            cruel_max_env = os.environ.get("CNC_CRUEL_MAX_SIZE") or os.environ.get("CNC_VARCUT_CRUEL_MAX_SIZE")
+            cruel_max = int(cruel_max_env) if cruel_max_env else None
             adjust_step = float(os.environ.get("CNC_CHILL_ADJUST_STEP", 0.02))
             adjust_max_iter = int(os.environ.get("CNC_CHILL_ADJUST_MAX_ITER", 50))
 
@@ -1167,6 +1247,7 @@ def cnc_attack(
                 beta=beta,
                 chill_min=chill_min,
                 chill_max=chill_max,
+                cruel_max=cruel_max,
                 adjust_step=adjust_step,
                 adjust_max_iter=adjust_max_iter,
             )
@@ -1233,48 +1314,62 @@ def cnc_attack(
     except Exception as exc:
         logfile.writelines([f"Warning: VarCut computation failed: {exc}\n"])
 
-    print("About to display statistics on LWE samples generated.")
-    if STEP_BY_STEP:
-        input("Press enter to continue")
-        print("Measuring statistics...")
-
-    descr_cmd = f"python3 src/generate/generate_A_b.py " \
-        + f" --actions describe " \
-        + f" --seed {ab_seed} " \
-        + f" --N {N} " \
-        + f" --rlwe {MLWE_k} " \
-        + f" --secret_path {secret_path_for_ab} " \
-        + f" --min_hamming {MIN_HW} --max_hamming {MAX_HW} --secret_type {SECR_DISTR} --num_secret_seeds {num_secret_seeds} " \
-        + f" --processed_dump_path {EXP_OUTPUT_DIR}/preproc/{EXP_NAME} " \
-        + f" --dump_path {EXP_OUTPUT_DIR}/lwe_samples/"
-
-    print(f"-> {descr_cmd}")
-    logfile.writelines([f"-> {descr_cmd}\n"])
-
-    with subprocess.Popen(descr_cmd, stdout=PIPE, stderr=subprocess.STDOUT, bufsize=1, universal_newlines=True, shell=True) as p, \
-        StringIO() as outbuf:
-        for line in p.stdout:
-            print(line, end='')
-            outbuf.write(line)
-        output = outbuf.getvalue()
-    rc = p.returncode
-
-    descr_lines = output.split("\n")
-
+    skip_describe = bool(int(os.environ.get("CNC_SKIP_DESCRIBE", "0")))
     cruel_bits = None
     max_hamming, max_brute = None, None
-    for line in descr_lines:
-        if "Cruel bits:" in line:
-            cruel_bits = int(line.split("Cruel bits:")[1].split(',')[0].strip())
-        if 'max brute force bits:' in line:
-            max_brute = int(line.split("max brute force bits:")[1].split(',')[0].strip())
-        if 'Recommended max hamming:' in line:
-            max_hamming = int(line.split("Recommended max hamming:")[1].split(',')[0].strip())
-        logfile.writelines([line + "\n"])
+    descr_lines = []
+    if skip_describe:
+        logfile.writelines(["CNC_SKIP_DESCRIBE=1: skipping describe stage\n"])
+        print("CNC_SKIP_DESCRIBE=1: skipping describe stage")
+    else:
+        print("About to display statistics on LWE samples generated.")
+        if STEP_BY_STEP:
+            input("Press enter to continue")
+            print("Measuring statistics...")
 
-    print("cruel_bits:", cruel_bits)
-    print("max_hamming:", max_hamming)
-    print("max_brute:", max_brute)
+        descr_cmd = f"python3 src/generate/generate_A_b.py " \
+            + f" --actions describe " \
+            + f" --seed {ab_seed} " \
+            + f" --N {N} " \
+            + f" --rlwe {MLWE_k} " \
+            + f" --secret_path {secret_path_for_ab} " \
+            + f" --min_hamming {MIN_HW} --max_hamming {MAX_HW} --secret_type {SECR_DISTR} --num_secret_seeds {num_secret_seeds} " \
+            + f" --processed_dump_path {EXP_OUTPUT_DIR}/preproc/{EXP_NAME} " \
+            + f" --dump_path {EXP_OUTPUT_DIR}/lwe_samples/"
+
+        print(f"-> {descr_cmd}")
+        logfile.writelines([f"-> {descr_cmd}\n"])
+
+        with subprocess.Popen(
+            descr_cmd,
+            stdout=PIPE,
+            stderr=subprocess.STDOUT,
+            bufsize=1,
+            universal_newlines=True,
+            shell=True,
+        ) as p, StringIO() as outbuf:
+            for line in p.stdout:
+                print(line, end='')
+                outbuf.write(line)
+            output = outbuf.getvalue()
+        rc = p.returncode
+        if rc != 0:
+            raise RuntimeError(f"generate_A_b.py (actions describe) failed (rc={rc}). See log for details.")
+
+        descr_lines = output.split("\n")
+
+        for line in descr_lines:
+            if "Cruel bits:" in line:
+                cruel_bits = int(line.split("Cruel bits:")[1].split(',')[0].strip())
+            if 'max brute force bits:' in line:
+                max_brute = int(line.split("max brute force bits:")[1].split(',')[0].strip())
+            if 'Recommended max hamming:' in line:
+                max_hamming = int(line.split("Recommended max hamming:")[1].split(',')[0].strip())
+            logfile.writelines([line + "\n"])
+
+        print("cruel_bits:", cruel_bits)
+        print("max_hamming:", max_hamming)
+        print("max_brute:", max_brute)
 
     skip_attack = bool(int(os.environ.get("CNC_SKIP_ATTACK", "0")))
     if skip_attack:
@@ -1318,13 +1413,21 @@ def cnc_attack(
         print("Starting an actual attack:")
         sleep(0.8)
         
-        with subprocess.Popen(cnc_cmd, stdout=PIPE, stderr=subprocess.STDOUT, bufsize=1, universal_newlines=True, shell=True) as p, \
-            StringIO() as outbuf:
+        with subprocess.Popen(
+            cnc_cmd,
+            stdout=PIPE,
+            stderr=subprocess.STDOUT,
+            bufsize=1,
+            universal_newlines=True,
+            shell=True,
+        ) as p, StringIO() as outbuf:
             for line in p.stdout:
                 print(line, end='')
                 outbuf.write(line)
             output = outbuf.getvalue()
         rc = p.returncode
+        if rc != 0 and rc != 124:
+            raise RuntimeError(f"src/cruel_cool/main.py failed (rc={rc}). See log for details.")
 
         succs = False
         times = -1.0
