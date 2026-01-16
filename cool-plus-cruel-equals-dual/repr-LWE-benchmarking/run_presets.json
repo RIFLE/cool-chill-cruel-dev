@@ -1,0 +1,42 @@
+[
+  {
+    "name": "baseline_128_hw8_sigma3.2",
+    "description": "Matches current quick run settings; good for success sanity checks.",
+    "params": { "N": 128, "Q": 1024, "HW": 8, "SIGMA": 3.2, "BKZ_BLOCK_SIZE": 30, "BKZ_BLOCK_SIZE2": 40 }
+  },
+  {
+    "name": "harder_hw10_sigma3.2",
+    "description": "Slightly larger hamming weight; should be harder but still feasible.",
+    "params": { "N": 128, "Q": 1024, "HW": 10, "SIGMA": 3.2, "BKZ_BLOCK_SIZE": 32, "BKZ_BLOCK_SIZE2": 42 }
+  },
+  {
+    "name": "harder_hw12_sigma3.2",
+    "description": "Increased HW to push attack difficulty.",
+    "params": { "N": 128, "Q": 1024, "HW": 12, "SIGMA": 3.2, "BKZ_BLOCK_SIZE": 34, "BKZ_BLOCK_SIZE2": 44 }
+  },
+  {
+    "name": "noisier_sigma3.6_hw8",
+    "description": "More noise with same HW; expect more failures/timeouts.",
+    "params": { "N": 128, "Q": 1024, "HW": 8, "SIGMA": 3.6, "BKZ_BLOCK_SIZE": 32, "BKZ_BLOCK_SIZE2": 42 }
+  },
+  {
+    "name": "noisier_sigma4.0_hw8",
+    "description": "Even noisier; likely to fail unless timeouts raised.",
+    "params": { "N": 128, "Q": 1024, "HW": 8, "SIGMA": 4.0, "BKZ_BLOCK_SIZE": 34, "BKZ_BLOCK_SIZE2": 46 }
+  },
+  {
+    "name": "wide_blocksize_low",
+    "description": "Smaller BKZ blocks to intentionally weaken reduction for fail cases.",
+    "params": { "N": 128, "Q": 1024, "HW": 8, "SIGMA": 3.2, "BKZ_BLOCK_SIZE": 26, "BKZ_BLOCK_SIZE2": 32 }
+  },
+  {
+    "name": "mlwe_k2_hw8_sigma3.2",
+    "description": "Example MLWE variant (k=2); adjust seeds/inputs accordingly.",
+    "params": { "N": 128, "Q": 1024, "MLWE_k": 2, "HW": 8, "SIGMA": 3.2, "BKZ_BLOCK_SIZE": 32, "BKZ_BLOCK_SIZE2": 42 }
+  },
+  {
+    "name": "timeout_test_short",
+    "description": "Use short timeouts to force failures quickly during benchmarking.",
+    "params": { "N": 128, "Q": 1024, "HW": 8, "SIGMA": 3.2, "BKZ_BLOCK_SIZE": 30, "BKZ_BLOCK_SIZE2": 40, "PREPROC_TIMEOUT": 120, "CNC_TIMEOUT": 120 }
+  }
+]

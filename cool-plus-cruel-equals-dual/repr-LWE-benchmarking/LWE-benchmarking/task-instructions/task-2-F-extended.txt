@@ -1,0 +1,88 @@
+### Step F kickoff
+
+We’re ready to proceed to **Step F (CCC sweeps on test groups only)**, but please follow these constraints so it’s thesis-clean + provenance-safe.
+
+## 0) Gentle Clarification the instance model (important) before proceeding - only for reference
+
+We are in the “one A, many (s,e) samples” regime:
+
+* For each **group g**, we fix one **A** (and its reduced `train_A.npy`), because **reduction depends only on A**.
+* For each **seed**, we sample a new **secret s** and a new **noise e**, then set **b = A·s + e (mod q)** → this is a new LWE sample with same A but different (s,e,b).
+* So we do NOT “ignore e”; the verifier uses `std(center(A·s − b, q))` with threshold ≈ `2*sigma`.
+
+Please reflect this in comments / logs where relevant.
+
+## 1) Step F must be test-group only (no leakage)
+
+Use the split from `runs/<exp_id>/INDEX.json`. For the pilot it’s:
+
+* train groups: [0,1,2]
+* val groups: [3]
+* test groups: [4]
+
+**Step F must run CCC only on test groups** (group 4) for each (n,h). No running CCC on train/val groups.
+
+## 2) Provenance guard: materialized runs only
+
+Keep / enforce the strict guard:
+
+* add/require `--require_exp_dir runs/task2_pilot_stepC`
+* refuse any `--secret_dir` that is not under exp_dir or contains `store/`, `sample_cache/`, `preproc_cache/`.
+* also verify `train_A.npy`, `varcut.json`, `orig_A.npy` exist in the expected parent group dir next to `secret_dir`.
+
+This is to ensure Step F uses only materialized artifacts and is reproducible.
+
+## 3) Non-oracle cruel only (thesis usable)
+
+For Step F:
+
+* default Stage-1 cruel mode: `cruel_topB`
+* start with `B_out=8` (fast pilot), then `B_out=64` later.
+* Stage-2 policies: `lr,shuffle,random,slope,empty`
+* Stage-3 modes: `off,cool_rank_red` (keep `complete_verify` optional for later)
+
+Outputs per test group + aggregated per (n,h):
+
+* `ccc_sweep_summary.json`
+* `ccc_sweep_summary.csv` with columns:
+
+  * config_id, stage2_policy, stage3_mode, cruel_mode, B_out
+  * success_rate, exact_rate, mean_score, mean_hamming
+  * stage1 quality aggregates: mean_max_cruel_recall_over_B, mean_best_cruel_hamming_over_B, success@B curve (k=1,2,4,8,16,32,64)
+
+## 4) One extra sanity layer before sweeping everything
+
+Before running full sweeps, add a **preflight single-run** command (one seed) that checks:
+
+* `sanity_scores.score_true_std_error ≈ sigma` and `< 2*sigma`
+* confirms all paths in output JSON are under `runs/<exp_id>/...` (no cache/store)
+* prints `b_chill` stats + pos_rate in chill
+
+If preflight passes, run full sweep for test group.
+
+## 5) Model wiring (important)
+
+When Stage-2 policy is `lr`, use the Step-E model trained on train groups:
+
+* `runs/<exp_id>/lr_models/n{n}_h{h}/chill_lr.joblib`
+
+So Step F actually evaluates “train on train groups → CCC on held-out test group”.
+
+## 6) Concrete pilot commands to support -- referential SAMPLE
+
+For each h in {15,18,22,25}, run something like:
+
+```bash
+python3 run_ccc_sweep.py \
+  --secret_dir runs/task2_pilot_stepC/n128q1024_h15/group4/binary_secrets_h15_15 \
+  --h 15 --seeds all \
+  --require_exp_dir runs/task2_pilot_stepC \
+  --cruel_guess_modes cruel_topB \
+  --B_out 8 --cruel_beam_width 128 --cruel_beam_pool 32 \
+  --stage2_policies lr,shuffle,random,slope,empty \
+  --model_joblib runs/task2_pilot_stepC/lr_models/n128_h15/chill_lr.joblib \
+  --stage3_modes off,cool_rank_red \
+  --sweep_id stepF_pilot_h15_B8
+```
+
+(Repeat for h=18,22,25 with correct paths + model_joblib.)

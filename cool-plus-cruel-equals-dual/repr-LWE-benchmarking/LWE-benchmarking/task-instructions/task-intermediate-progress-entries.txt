@@ -1,0 +1,44 @@
+We have Step C complete, Step D invariants pass (200 exports), Step E produced lr_metrics_split.{json,csv}. Great.
+
+Now please do the following HIGH-VALUE / LOW-RISK enhancements and quick checks.
+
+Quick enhancements (A–D)
+A) Surface “context needed to interpret recall@b_chill”
+- In lr_metrics_split.json/csv, add per split:
+  - n_scored (already implicit via recall_bchill_n_* but keep it explicit and consistent)
+  - pos_rate (mean(y)) on train/val/test (I saw train_chill_lr.py computing pos_rate_train; please propagate to the aggregate rows)
+  - ALSO record the b_chill budget stats used in recall (e.g., mean/median b_chill over instances per split, plus min/max).
+  Rationale: without budget + base-rate, recall@b_chill across h is misleading.
+
+B) Add uncertainty / stability (group-wise is best)
+- Compute metrics PER GROUP on val and test (group=3 and group=4 in this pilot), and write:
+  - lr_metrics_per_group.json (and a CSV)
+  - in the main lr_metrics_split table add std/CI if easy (bootstrap over instances is OK too).
+  Rationale: thesis needs error bars / robustness, and our n_instances is small.
+
+C) Add a minimal ablation (one flag, no refactors)
+- Run Step E twice:
+  - default features
+  - drop_f4=1
+- Output both into lr_metrics_split_{default,dropf4}.*
+Rationale: tells us how much “dual flip-summary” is actually contributing.
+
+D) Provenance hardening (repro + gotchas)
+- In TRAINCHILL_INDEX.jsonl and lr_metrics_split.json add:
+  - sha256 (or md5) of TRAINCHILL_INDEX.jsonl (so we can prove which export set was used)
+  - exp_dir, git commit, and “export_mode” (must say oracle residual)
+  - feature_version + f4_mode + used_features list for each trained model.
+
+What I’d verify when you run (quick checks 1–3)
+1) Step D exporter sanity: confirm every NPZ/JSON was exported from runs/<exp_id>/n{n}q{q}_h{h}/group{g}/ (materialized runs), NOT from store/ or caches.
+   - Add/extend a checker that asserts: instance_group_id == md5(of THAT group’s train_A.npy) and that the “source paths” in meta point inside exp_dir.
+2) Step E leakage check: already hard-fails on group overlap; additionally print the exact group ids and counts used per split (should be 30/10/10 instances for this pilot).
+3) Metric sanity: if AUC/logloss are “too perfect” (like AUC=1.0 on val), print n_rows and pos_rate so we can see if it’s a tiny/imbalanced artifact.
+
+One gotcha to confirm explicitly
+- run_stepD_export_trainchill.py MUST export using the group’s varcut.json (Ichill) and the group’s train_A.npy, and must label the mode as oracle residual (since this is an upper bound).
+  Please stamp in per-instance meta JSON:
+    export_mode: {mode: "oracle_residual", why: "upper_bound", uses_true_cruel: true/false}
+  so we don’t accidentally present it as fully realistic later.
+
+After these, we proceed to the next step: run CCC sweeps on TEST groups only using the trained LR (no oracle), and report AUC/ECE/recall@b_chill + CCC runtime/success.

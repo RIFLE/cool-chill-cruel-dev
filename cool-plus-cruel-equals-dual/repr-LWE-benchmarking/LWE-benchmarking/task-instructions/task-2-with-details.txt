@@ -1,0 +1,122 @@
+## Ultimate Task 2 prompt to send to the other chat (copy-paste)
+
+**Task 2: Many-A groups (leakage-safe generalization) + thesis-friendly outputs**
+
+Implement a **group-based experiment orchestrator** that moves us from “one A, many secrets” to “many reduced-A groups”, trains LR on groups, evaluates on held-out groups, and runs CCC sweeps on test groups — all override-safe + cache-aware.
+
+### A. Experiment grid (two orthogonal sweeps; start with pilot)
+
+**Fixed global params (do NOT vary in this task):** `q=1024`, `sigma=3.2`, `M_param=67`, binary exact-h secrets, current default error/A distributions, current BKZ settings (just stamp them).
+
+**Pilot Sweep A (fixed n, vary h):**
+
+* `n=128`
+* `h ∈ {15, 18, 22, 25}`
+
+**Pilot Sweep B (scale n, keep rough density):**
+
+* `(n,h) ∈ {(128,15), (160,18), (192,22)}` (optional later)
+
+**Groups:** `G=5` for pilot, later `G=20+`
+
+* group defined by **distinct reduced `train_A.npy`** (vary `CNC_PREPROC_SEED = 0..G-1`)
+* per group: `num_secret_seeds = 10` (`seed=0..9`)
+
+### B. One orchestrator entrypoint (required)
+
+Add a runnable script, e.g. `run_groups_experiment.py`, with flags:
+
+* `--grid sweepA|sweepB|custom`
+* `--n_list`, `--h_list`
+* `--groups G`, `--secret_seeds K`
+* `--split "train:0-14,val:15-16,test:17-19"` (group indices)
+* `--overwrite {none,missing,all}`
+* `--cache_required 1` (optional)
+* `--runs_dir runs/` and `--exp_id <name>`
+
+The orchestrator executes steps C→F below, per (n,h), writing everything under:
+`runs/<exp_id>/n{n}q{q}_h{h}/group{g}/...` (override-safe).
+
+### C. Generation + reduction (group materialization)
+
+For each group g:
+
+1. run `reproduce.py` in dataset-only mode to create/reuse:
+
+   * `train_A.npy`, `varcut.json`, and secrets (`train_b_*`, `secret_*`, `params.json`)
+2. must be cache-aware:
+
+   * if `preproc_cache` exists: reuse
+   * if `sample_cache` exists: reuse
+   * never redo reduction unless overwrite says so
+3. stamp a `manifest.json` in each group folder (see section G)
+
+### D. TrainChill dataset export
+
+For each group, export TrainChill datasets (oracle residual first):
+
+* enforce `feature_version`, `dataset.features`, `f4_mode`
+* keep leakage grouping by `instance_group_id = md5(train_A.npy)` (already implemented)
+
+### E. LR training + evaluation (group split; thesis table)
+
+For each (n,h) experiment root:
+
+* Train LR on **train groups**
+* Evaluate on **val groups** and **test groups**
+* Output:
+
+  * `lr_metrics_split.json` (train/val/test: logloss, AUC, ECE, recall@b_chill)
+  * `lr_metrics_split.csv` (same, thesis-friendly)
+* Hard invariant: no group overlap across splits.
+
+### F. CCC sweeps on test groups only (thesis table)
+
+Run `run_ccc_sweep.py` for **test groups only** using non-oracle cruel:
+
+* default cruel mode: `cruel_topB` with configurable `B_out` (start 8, later 64)
+* stage2 policies: `lr,shuffle,random,slope,empty`
+* stage3 modes: `off,cool_rank_red` (optionally complete_verify later)
+* outputs per test group in its folder, plus one aggregated summary per (n,h):
+
+  * `ccc_sweep_summary.json`
+  * `ccc_sweep_summary.csv` with columns:
+
+    * config_id, stage2_policy, stage3_mode, cruel_mode, B_out
+    * success_rate, exact_rate, mean_score, mean_hamming
+    * stage1 quality aggregates: mean_max_cruel_recall_over_B, mean_best_cruel_hamming_over_B, success@B curve
+
+### G. Manifest stamping (non-negotiable)
+
+Every group writes `manifest.json` containing:
+
+* LWE: n,q, sigma, `M_param`, secret_type, h, secret_sampling, error distribution details
+* shapes: `orig_A_shape`, `train_A_shape`, and row counts
+* seeds: `CNC_PREPROC_SEED`, `CNC_AB_SEED`, `CNC_NUM_SECRET_SEEDS`
+* reduction: BKZ beta/tours/threads/float/pruning flags actually used
+* VarCut params + trimming flags
+* TrainChill: feature_version, dataset.features, f4_mode, residual_mode
+* provenance: git commit hash, python version, key package versions
+* instance_group_id + its source (“md5(train_A.npy)”)
+
+### H. Guardrails
+
+* refuse to mix datasets with mismatched `feature_version` or `dataset.features`
+* orchestrator should stop early with a clear message if caches are missing when `--cache_required 1`
+* generate a single top-level index file:
+
+  * `runs/<exp_id>/INDEX.json` listing all produced (n,h,group) paths + group IDs.
+
+**Deliverable:** after pilot Sweep A finishes, we should be able to point to:
+
+1. `lr_metrics_split.csv` per (n,h), and
+2. `ccc_sweep_summary.csv` per (n,h),
+   both computed on held-out groups.
+
+Two tiny notes:
+1. **Pilot success criteria (stop condition)**
+* “Pilot is complete when `lr_metrics_split.csv` and `ccc_sweep_summary.csv` exist for every (n,h) in Sweep A, and the splits are non-overlapping by `instance_group_id`.”
+  This prevents drifting into “let’s keep tweaking” without producing thesis artifacts.
+
+2. **Hard runtime guard**
+* Add a flag like `--max_groups_runtime_min` (even if just a soft warning) so the orchestrator prints an early warning if a sweep will obviously exceed time.

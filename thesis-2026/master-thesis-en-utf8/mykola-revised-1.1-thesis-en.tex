@@ -1,0 +1,2297 @@
+%%
+%This file is a sample of the main body of a dissertation from the Graduate School of Systems and Information Engineering, University of Tsukuba.
+%You can rewrite this file to create a thesis body with a format similar to this example using LaTeX.
+%Depending on your PC environment and LaTeX environment settings, you may need to change the kanji code and line feed code.
+%%
+\documentclass[a4paper,11pt]{report}
+
+%\renewcommand{\prechaptername}{}%
+%\renewcommand{\postchaptername}{} %
+\renewcommand{\contentsname}{Contents} %
+\renewcommand{\listfigurename}{List of Figures} %
+\renewcommand{\listtablename}{List of Tables} %
+\renewcommand{\bibname}{Bibliography} %
+\renewcommand{\figurename}{Fig.~} %
+\renewcommand{\tablename}{Table~} %
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{float} % for [H] (non-floating) table placement
+
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{matrix,positioning}
+\usepackage{url}
+\usepackage{xurl}  % (loads url internally)
+
+% Japanese title support (keeps pdfLaTeX workflow + fonts unchanged).
+% If you later install XeLaTeX/LuaLaTeX, we can switch to system fonts (e.g., Noto Serif CJK JP),
+% but for submission this is the lowest-risk option.
+\usepackage{CJKutf8}
+\newcommand{\japanese}[1]{\begin{CJK}{UTF8}{min}#1\end{CJK}}
+
+\DeclareRobustCommand{\codefile}[1]{\path{#1}}
+
+\algrenewcommand\algorithmicindent{1em}
+
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage{placeins} % for \FloatBarrier (keeps floats near their section)
+
+%% [Paste images such as PostScript, JPEG, PNG].
+%% Select the package you want to use and comment it out.
+\usepackage{graphicx} % for \includegraphics[width=3cm]{sample.eps}
+%\usepackage{epsfig} % for \psfig{file=sample.eps,width=3cm}
+%\usepackage{epsf} % for \epsfile{file=sample.eps,scale=0.6}
+%\usepackage{epsbox} % for \epsfile{file=sample.eps,scale=0.6}
+
+%% <The case of using dvipdfm>
+%\ usepackage[dvipdfm]{color,graphicx}
+%% if you use the bookmark by using ``dvipdfm''
+%\usepackage[dvipdfm,bookmarks=true,bookmarksnumbered=true,bookmarkstype=toc]{hyperref}
+%% Refarence：dvipdfm Japanese ver.
+%% http://hamilcar.phys.kyushu-u.ac.jp/~hirata/dvipdfm/
+
+\usepackage{times} % use Times Font instead of Computer Modern
+
+\setcounter{tocdepth}{3}
+\setcounter{page}{-1}
+
+\setlength{\oddsidemargin}{0.1in}
+\setlength{\evensidemargin}{0.1in} 
+\setlength{\topmargin}{0in}
+\setlength{\textwidth}{6in} 
+%\setlength{\textheight}{10.1in}
+\setlength{\parskip}{0em}
+\setlength{\topsep}{0em}
+
+%\newcommand{\zu}[1]{{\gt \bf figure \ref{#1}}}
+
+%% The package for title generation
+\usepackage{sie-en}
+
+%% Title
+%% 【Note】Putting `\\'' after the title causes an error.
+\title{Machine-Learning-Aided Attacks on LWE Problem with Sparse Binary Secret Keys%
+\\(\japanese{疎なバイナリ秘密鍵を用いるLWE問題に対する機械学習に基づく攻撃手法})}
+%% author 
+\author{Mykola Mamanchuk}
+%% kind of the degree
+\degree{Engineering}
+%% Supervisor 
+\advisor{Noboru Kunihiro}
+
+%% Name of Degree Programs name and Year / Month
+%% Please amend it.
+\programfield{Computer Science}
+\yearandmonth{March 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\newpage
+
+\thispagestyle{empty}
+\vspace*{20pt plus 1fil}
+% NOTE:
+% - The `zw` unit is only supported by (u)pLaTeX/pTeX engines.
+% - This template currently compiles with pdfLaTeX (see out/thesis-en.log),
+%   where `1zw` triggers: "Illegal unit of measure (pt inserted)".
+\ifdefined\kanjiskip
+  \parindent=1zw
+\else
+  \setlength{\parindent}{1em}
+\fi
+\noindent
+%%
+%% Abstract
+%%
+\begin{center}
+{\bf Abstract}
+\vspace{5mm}
+\end{center}
+This thesis studies secret recovery for sparse-binary Learning With Errors (LWE) using dual attacks on reduced instances.
+Many reduced $q$-ary embeddings exhibit a Z-shape variance profile, with a sloping intermediate region between high-variance and low-variance columns.
+Building on the two-zone Cool \& Cruel (C+C) paradigm, we introduce Cool--Chill--Cruel (CCC), which treats this intermediate ``chill'' band explicitly.
+CCC enumerates a small Hamming-weight band on a cruel prefix and retains a top-$B$ candidate set using a fast wraparound score; it then applies a lightweight learned prior
+(logistic regression or histogram gradient boosting on a fixed feature map) to propose a small set of chill hypotheses, completes the remaining coordinates with a polynomial-time backend,
+and verifies candidates on the original instance. Learning is used only to prioritize search, while correctness is decided by verification.
+On pilot instances with $n=128$, $q=1024$, and $h\in\{13,14,15\}$, we find that success is largely governed by Stage~1 ceilings, Stage~2 exhibits measurable predictive signal under a light chill load,
+and completion-backend choices mainly affect runtime constants.
+
+%%%%%
+\par
+\vspace{0pt plus 1fil}
+\newpage
+
+\pagenumbering{roman} % I, II, III, IV 
+\tableofcontents
+\listoffigures
+\listoftables
+
+\pagebreak \setcounter{page}{1}
+\pagenumbering{arabic} % 1,2,3
+
+% \chapter{Format} % These are the commented out notes for formatting
+
+% In this chapter, we show how to fill the title and body.
+
+% \chapter{Title}
+
+% Title page has to include Title and Author and Major Field and Advisor and Date.
+
+% The cover page, to be created by {\tt $\backslash$maketitle}, describes each string corresponding to the following items.
+
+% \begin{description} \parskip=1pt
+% \item{Title: }
+% Title should be described in the {\tt $\backslash$title} . Enter $\backslash$
+% 	   $\backslash$ if you want to xhanfe the line. However, that if you enter $\backslash$
+% 	   $\backslash$ at the end of the title, the compilation rill not pass.
+% 	   Note that the style file "sie-en.sty" must be changed for titles with more than four lines, because the cover page will be overflowed.
+% \item{Author: }
+% Author should be described in the {\tt $\backslash$author} .
+% \item{Degree: }
+% Degree should be described in the {\tt $\backslash$degree} .
+% \item{Advisor: }
+% Advisor should be descrived in the {\tt $\backslash$advisor} .
+% \item{Program Field: }
+% Program Field should be descrived in the {\tt $\backslash$programfield} .
+% \item{Date: }
+% Date should be descrived in the {\tt $\backslash$yearandmonth} .
+% \end{description}
+
+
+% \chapter{Body}
+
+% Body should be described in single column.
+
+% Table 2.1 and Figure 2.1 are the examples. Tables and Figures must be shown with a caption. A caption for table will be put at the top of the table. A caption for figure will be put at the bottom of the figure. Tables and Figures should be referred in the context.
+
+% \begin{table}[hbt]
+% \caption{Sample of Table }
+% \label{table:fundamental_data_type}
+% \begin{center}
+% \begin{tabular}{| c | r | r | r | r |}
+% \hline
+% Year & 1st & 2nd & 3rd & 4th \\
+% \hline
+% 1995 & 85 & 92 & 86 & 88 \\
+% 1996 & 83 & 89 & 90 & 102 \\
+% 1997 & 88 & 87 & 91 & 112 \\
+% 1998 & 144 & 93 & 90 & 115 \\
+% \hline 
+% \end{tabular}
+% \end{center}
+% \end{table}
+% \medskip
+% \newpage
+
+% \begin{figure}[htbp]
+% \begin{center}
+% \includegraphics[width=3cm]{sample.eps}
+% %\psfig{file=sample.eps,scale=0.6}
+% %\epsfile{file=sample.eps,scale=0.6}
+% \end{center}
+% \caption{Example of Figure }
+% \label{figure:sample}
+% \end{figure}
+
+% %See Help file or related document of Microsoft Word [1].
+% References should be numbered and referred in the context. We will show concrete example of referring to a related work as [2].
+
+
+
+
+
+\newpage
+
+\chapter{Introduction}\label{chap:intro}
+
+Learning with Errors (LWE) is a cornerstone problem for post-quantum cryptography, underlying modern lattice-based constructions such as fully homomorphic encryption (FHE).
+In practice, efficiency-driven deployments often use secrets with additional structure, including sparse binary vectors with low Hamming weight.
+Quantifying the concrete hardness of LWE in such structured regimes motivates specialized attacks that exploit sparsity.
+
+Several approaches address sparse-secret LWE. Dual attacks and their sparse/hybrid variants combine lattice reduction with partial guessing to leverage small or sparse secrets \cite{Albrecht2017Dual}.
+At the other end of the spectrum, the SALSA family applies large machine learning models directly to LWE samples \cite{SALSAPicante,SALSAVerde,SALSAFresca,SALSA}.
+Most closely related to this thesis, the Cool \& Cruel (C+C) attack exploits a non-uniform variance profile that appears after BKZ reduction on stacked $q$-ary embeddings:
+it partitions coordinates into a hard ``cruel'' region and an easy ``cool'' region, enumerates the cruel part under a Hamming-weight constraint, and then completes and verifies the remaining bits efficiently \cite{CoolCruel}.
+
+In many instances, however, the post-reduction profile is not a sharp two-region cliff, but contains a sloping intermediate band between clearly hard and clearly easy coordinates.
+Forcing a two-zone split in this regime can either enlarge the brute-force search or push ambiguous bits into the completion step, increasing wasted work.
+This motivates CCC (Cool--Chill--Cruel), a three-zone extension that treats intermediate ``chill'' coordinates explicitly.
+
+CCC preserves the verifier-checked nature of C+C: learning is used only to prioritize candidates, while final acceptance is decided by verification on the original instance.
+Concretely, CCC (i) enumerates a small Hamming-weight band on a cruel prefix and retains a top-$B$ pool,
+(ii) computes per-bit features for the chill zone and uses a lightweight model (LR or HGB) to propose a small set of chill hypotheses, and
+(iii) completes remaining coordinates with a polynomial-time backend followed by verification (Algorithm~\ref{alg:ccc-attack}).
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item \textbf{CCC attack framework and three-zone partition.} We formalize and implement CCC, including the three-zone variance partition and an implementation-aligned description of the stage boundaries and control flow (Chapter~\ref{chap:attack} and Appendix~\ref{app:ccc-details}).
+  \item \textbf{Lightweight chill learning.} We define a fixed, versioned feature map, TrainChill dataset generation, and LR/HGB predictors with stage-level diagnostics (Chapter~\ref{chap:chill-model}).
+  \item \textbf{Reproducible workflow and pilot evaluation.} We provide a reproducible experimental workflow and a pilot evaluation on $n=128$, $q=1024$ with $h\in\{13,14,15\}$, including ablations and runtime breakdowns that isolate the roles of Stage~1, Stage~2, and completion backends (Chapters~\ref{chap:experiments} and~\ref{chap:results}).
+  \item \textbf{Implementation-aligned cost model.} We derive a cost model for CCC and compare it to the C+C baseline, connecting asymptotic terms to measured runtimes (Chapter~\ref{chap:complexity}).
+\end{itemize}
+
+\paragraph{Thesis organization.}
+Chapter~\ref{chap:related} reviews related work.
+Chapter~\ref{chap:attack} describes the CCC attack strategy and its stages, and Chapter~\ref{chap:chill-model} details the chill predictor and training pipeline.
+Chapter~\ref{chap:experiments} documents the experimental environment and workflow, and Chapter~\ref{chap:results} reports recovery results and stage-level diagnostics.
+Chapter~\ref{chap:complexity} develops a cost model and compares CCC to C+C.
+Chapter~\ref{chap:discussion} discusses limitations and future work, and Chapter~\ref{chap:conclusion} concludes.
+
+\chapter{Related Work}\label{chap:related}
+
+\section{Dual Attacks on Small-Secret LWE}
+
+Dual attacks use lattice reduction to find short vectors in the dual lattice that yield a distinguishing signal for LWE, and this signal can be leveraged for recovery when combined with partial guessing. For small or sparse secrets, one can guess a subset of secret coordinates and use a dual-oracle statistic to test candidates, reducing the effective dimension. This perspective underlies Albrecht's dual attack and subsequent sparse/hybrid refinements \cite{Albrecht2017Dual}. Hybrid dual + meet-in-the-middle techniques further trade memory for time when enumerating the guessed portion.
+
+\section{Machine Learning Attacks (SALSA Family)}
+
+The SALSA family applies machine learning models directly to LWE samples and demonstrates that data-driven methods can recover sparse secrets in certain regimes \cite{SALSAPicante,SALSAVerde,SALSAFresca,SALSA}. These approaches typically require substantial training data and compute, and reported success is sensitive to the problem distribution and dimension. CCC uses ML in a different role: a lightweight classifier (LR/HGB) operates on engineered features extracted from a reduced residual and is used only to prioritize a small fixed-weight search on the chill zone; final correctness is still decided by verification on the original instance.
+
+\section{Cool \& Cruel Attack and Extensions}
+C+C combines $q$-ary reduction (often in a stacked/parallel form) with a variance-profile heuristic: after BKZ, column variances separate into a hard head (cruel) and an easier tail (cool) \cite{CoolCruel}. C+C enumerates the cruel part under a Hamming-weight constraint using a fast wraparound statistic, then completes remaining coordinates with a polynomial-time heuristic and verifies on the original instance.
+Li \emph{et al.} \cite{CoolCruelDual} interpret C+C as a structured instance of the dual guessing framework and compare it to optimized primal/hybrid baselines (e.g., Drop \& Solve), clarifying that performance depends strongly on the preprocessing regime and the induced variance separation. CCC extends this line of work by inserting an explicit intermediate chill zone and using a lightweight learned prior to prioritize which chill patterns are attempted, while retaining verifier-based acceptance.
+Chapter~\ref{chap:attack} describes the CCC attack in detail.
+
+\chapter{CCC Attack Strategy}\label{chap:attack}
+
+\section{Problem Setup}
+
+\paragraph{Learning With Errors (LWE).}
+We recall the (search) LWE problem in matrix form (following the conventions of Albrecht~\cite{Albrecht2017Dual}).
+Fix dimensions $(n,m)$, a modulus $q$, and distributions $\chi_s,\chi_e$.
+Sample
+a uniform matrix $\mathbf{A} \in \mathbb{Z}_q^{m\times n}$,
+a secret vector $\mathbf{s}\gets \chi_s \subseteq \mathbb{Z}_q^n$,
+and an error vector $\mathbf{e}\gets \chi_e \subseteq \mathbb{Z}_q^m$ with small entries.
+We observe
+\[
+  \mathbf{b} \equiv \mathbf{A}\,\mathbf{s} + \mathbf{e} \pmod{q}\,,
+\]
+and the goal is to recover $\mathbf{s}$ from $(\mathbf{A},\mathbf{b})$.
+In the setting of interest, the secret is \emph{sparse binary}, i.e.,
+$\mathbf{s}\in\{0,1\}^n$ with a small Hamming weight $h\ll n$.
+We assume that $h$ is known or can be estimated.
+
+\section{Lattice Reduction and Stacking}
+
+The CCC attack follows the same general reduction step as dual attacks and Cool \& Cruel.
+We form an embedded $q$-ary lattice basis for the LWE instance
+\[
+  \Lambda =
+  \begin{pmatrix}
+    0_{n \times m} & q I_n \\
+    \omega I_m    & \mathbf{A}
+  \end{pmatrix}
+  \in \mathbb{Z}^{(m+n)\times (m+n)}\,,
+\]
+where $\omega>0$ is a scaling (“penalty”) parameter that balances reduction quality and error growth.
+We apply BKZ to the rows of $\Lambda$ and obtain a unimodular transform
+$R\in\mathrm{GL}_{m+n}(\mathbb{Z})$ such that $R\Lambda$ is reduced.
+Let $R_1\in\mathbb{Z}^{m\times(m+n)}$ denote the bottom block of $R$, and split it as
+$R_1=[\,R_{1,0}\mid R_{1,1}\,]$ with $R_{1,0}\in\mathbb{Z}^{m\times n}$ and
+$R_{1,1}\in\mathbb{Z}^{m\times m}$.
+Then the right block of the last $m$ rows of $R\Lambda$ equals
+$qR_{1,0}+R_{1,1}\mathbf{A}$, hence modulo $q$ we obtain the reduced equations
+\[
+  A^{\mathrm{red}} \equiv R_{1,1}\mathbf{A} \pmod q,
+  \qquad
+  b^{\mathrm{red}} \equiv R_{1,1}\mathbf{b} \pmod q.
+\]
+where $R_{1,1}\in\mathbb{Z}^{m\times m}$ is the sub-block of $R_1$ multiplying the original $m$ LWE equations.
+The pair $(A^{\mathrm{red}},b^{\mathrm{red}})$ defines an equivalent LWE instance whose rows are “better aligned” with the short directions of the lattice.
+
+To stabilise the statistics, we repeat this reduction on $N$ independent random subsets of rows of $(\mathbf{A},\mathbf{b})$, each of size $m$.
+For the $i$-th subset we obtain a reduced pair $(A^{\mathrm{red}}_i,b^{\mathrm{red}}_i)$.
+Stacking them yields the aggregated reduced system
+\[
+  A^{\mathrm{red}}
+  = \begin{pmatrix}
+      A^{\mathrm{red}}_{1} \\
+      \vdots \\
+      A^{\mathrm{red}}_{N}
+    \end{pmatrix}
+  \in \mathbb{Z}_q^{M\times n},
+  \qquad
+  b^{\mathrm{red}}
+  = \begin{pmatrix}
+      b^{\mathrm{red}}_{1} \\
+      \vdots \\
+      b^{\mathrm{red}}_{N}
+    \end{pmatrix}
+  \in \mathbb{Z}_q^{M},
+\]
+with $M = N\cdot m$.
+Throughout (unless explicitly stated otherwise for the C+C-style ``wraparound'' score),
+we interpret entries of $A^{\mathrm{red}}$ and $b^{\mathrm{red}}$ as centred residues in
+$(-\tfrac{q}{2},\tfrac{q}{2}]$ so that sample means and variances are well defined.
+
+\section{Variance Profile and Three-Zone Partitioning}
+
+For each column $j\in\{1,\dots,n\}$ of the stacked reduced matrix
+$A^{\mathrm{red}}$, we write
+\[
+  \sigma_j := \mathrm{sd}\!\big(A^{\mathrm{red}}[:,j]\big)
+\]
+for its sample standard deviation after centring mod~$q$.
+Before reduction, each column of the original matrix $\mathbf{A}$ is uniform in $\mathbb{Z}_q$, hence
+$\sigma_{\text{unif}} \approx q/\sqrt{12}$.
+After BKZ, many columns become significantly shorter, while others remain close to the unreduced scale.
+
+Empirically (and in prior work on C+C), the sequence
+$(\sigma_1,\dots,\sigma_n)$ exhibits a characteristic “Z-shape”:
+a plateau of high-variance columns, followed by a sharp drop to a tail of low-variance columns.
+For some parameter sets the drop is almost vertical; for others it is spread over a wider index range, producing a sloping “middle band”.
+Fig.~\ref{fig:variance-annotated} shows two examples for $n=512$.
+
+\begin{figure}[t]
+  \centering
+  \begin{subfigure}[t]{0.8\linewidth}
+      \centering
+      \begin{tikzpicture}
+          \node[anchor=south west, inner sep=0] (image) at (0,0)
+            {\includegraphics[width=\linewidth]{materials/512-41.png}};
+          \begin{scope}[x={(image.south east)}, y={(image.north west)}]
+              % Cruel region (green frame)
+              \draw[thick, green, fill=green!20, opacity=0.3] (0.18, 0.19) rectangle (0.28, 0.8);
+              % Chill region (yellow frame)
+              \draw[thick, yellow, fill=yellow!20, opacity=0.3] (0.285, 0.19) rectangle (0.345, 0.8);
+              % Cool region (blue frame)
+              \draw[thick, blue, fill=blue!20, opacity=0.3] (0.35, 0.19) rectangle (0.91, 0.8);
+          \end{scope}
+      \end{tikzpicture}
+      \caption{$\log_2 q = 41$ (extended sloping transition).}
+  \end{subfigure}
+
+  \vspace{0.6em}
+
+  \begin{subfigure}[t]{0.8\linewidth}
+      \centering
+      \begin{tikzpicture}
+          \node[anchor=south west, inner sep=0] (image) at (0,0)
+            {\includegraphics[width=\linewidth]{materials/512-28.png}};
+          \begin{scope}[x={(image.south east)}, y={(image.north west)}]
+              % Cruel region (green frame)
+              \draw[thick, green, fill=green!20, opacity=0.3] (0.18, 0.19) rectangle (0.505, 0.8);
+              % Chill region (yellow frame)
+              \draw[thick, yellow, fill=yellow!20, opacity=0.3] (0.510, 0.19) rectangle (0.525, 0.8);
+              % Cool region (blue frame)
+              \draw[thick, blue, fill=blue!20, opacity=0.3] (0.530, 0.19) rectangle (0.935, 0.8);
+          \end{scope}
+      \end{tikzpicture}
+      \caption{$\log_2 q = 28$ (sharp transition).}
+  \end{subfigure}
+
+  \caption{Empirical plots of normalized column standard deviation
+    before and after lattice reduction for $n=512$.
+    The coloured bands indicate the cruel (green), chill (yellow) and cool (blue) regions.}
+  \label{fig:variance-annotated}
+\end{figure}
+
+To turn this profile into a discrete partition, we run a per-instance zoning rule
+\textproc{VarCut} that uses light smoothing and estimates head/tail plateaus of the profile to
+set two thresholds $T_c > T_h > 0$.
+For intuition, one may think of fixed fractions of the unreduced scale,
+e.g.\ $T_c = 0.8\,\sigma_{\text{unif}}$ and $T_h = 0.3\,\sigma_{\text{unif}}$.
+We then define three index sets
+\begin{align*}
+  I_{\text{cruel}} &= \{\, j : \sigma_j \ge T_c \,\},\\
+  I_{\text{cool}}  &= \{\, j : \sigma_j \le T_h \,\},\\
+  I_{\text{chill}} &= \{\, j : T_h < \sigma_j < T_c \,\},
+\end{align*}
+so that
+$I_{\text{cruel}} \cup I_{\text{chill}} \cup I_{\text{cool}} = \{1,\dots,n\}$.
+Intuitively, columns in $I_{\text{cruel}}$ remain essentially unreduced and look uniform in $\mathbb{Z}_q$,
+those in $I_{\text{cool}}$ are heavily reduced and very short, and the chill band is in between.
+
+Fig.~\ref{fig:matrix-ccc} illustrates this partition on a toy LWE relation
+$A s + e = b$ by highlighting the column zones of $A$; panel~(b) additionally expands
+the matrix--vector product into entry-wise contributions $a_{ij}\cdot s_j$.
+\input{materials/matrix_diagram/matrix_and_mult_ccc_regions_showcase.tex}
+This three-zone view generalises the two-zone cruel/cool split used in
+C+C~\cite{CoolCruel}: instead of forcing a binary decision at the cliff,
+we recognise an intermediate band where naive brute force or greedy rounding
+would be sub-optimal.
+
+\section{Three-Phase Recovery Strategy}
+
+Given the partition $I_{\text{cruel}}, I_{\text{chill}}, I_{\text{cool}}$,
+the CCC attack recovers the secret in three phases, from hardest region to easiest.
+We keep a partial assignment to $\mathbf{s}$ and update it as we move through the zones.
+
+\paragraph{Stage 1: Cruel phase (hard part).}
+We first handle the cruel region $I_{\text{cruel}}$.
+Here the columns remain close to uniform, so we resort to a Hamming-weight constrained enumeration on (a subset of) $I_{\text{cruel}}$.
+In practice we often brute-force only the first $D$ indices of $I_{\text{cruel}}$ in \textproc{VarCut} order, matching the standard
+``brute-force dimension'' view of C+C.
+For each candidate support $U \subseteq I_{\text{cruel}}^{(D)}$ we compute a fast scalar score
+$\mathcal{L}(U)=\textproc{score-cruel}(\cdot)$ and keep only the top $B_{\text{cr}}$ candidates for the next stages.
+In our implementation (and all Step-F experiments in this thesis), the default cruel score is a C+C-style wraparound statistic:
+we \emph{maximize} $\mathrm{sd}\!\bigl((A^{\mathrm{red}} s_U - b^{\mathrm{red}})\bmod q\bigr)$ using uncentered residues in $[0,q)$;
+we also implement the alternative ``natural'' variant that \emph{minimizes}
+$\mathrm{sd}(\langle(A^{\mathrm{red}} s_U - b^{\mathrm{red}})\bmod q\rangle_q)$.
+
+\paragraph{Stage 2: Chill phase (intermediate part).}
+The chill region $I_{\text{chill}}$ is too large for brute force but still statistically biased.
+We attach a feature vector to each column $j\in I_{\text{chill}}$
+(e.g.\ $\sigma_j$, local slope of the profile, correlation with the current residual
+$y^{\mathrm{red}} = \langle b^{\mathrm{red}} - A^{\mathrm{red}}\hat{\mathbf{s}}_{\text{cruel}}\rangle_q$, etc.)
+and feed these features into a lightweight classifier $\Theta$.
+The model outputs probabilities
+$p_j = \Pr[s_j=1 \mid \text{features of column }j]$.
+Let $h_{\text{rem}} = h - \|\hat{\mathbf{s}}_{\text{cruel}}\|_0$ be the remaining weight.
+We choose an expected number of ones in the chill region, for example
+\begin{equation}\label{eq:chill-b}
+ b_{\mathrm{chill}}
+ = \operatorname{round}\!\left(
+    h_{\mathrm{rem}}
+    \cdot
+    \frac{|I_{\mathrm{chill}}|}{|I_{\mathrm{chill}}|+|I_{\mathrm{cool}}|}
+  \right),
+\end{equation}
+and set to~1 the $b_{\text{chill}}$ indices in $I_{\text{chill}}$ with largest $p_j$,
+obtaining an initial guess $\hat{\mathbf{s}}_{\text{chill}}^{(1)}$.
+Rather than committing to this single pattern, we generate a small \emph{fixed-weight} candidate list on $I_{\text{chill}}$.
+Concretely, we treat the $p_j$ as independent bit-priors and enumerate candidate supports of size $k$
+(by default $k=b_{\text{chill}}$, optionally also $k\in[b_{\text{chill}}-\Delta,\dots,b_{\text{chill}}+\Delta]$ and $k=0$),
+using a beam search over the top-$P$ chill indices by $p_j$ and ranking supports by $\sum_{j\in S}\log p_j$.
+This produces a list of chill hypotheses $\hat{\mathbf{s}}_{\text{chill}}^{(1)},\dots,\hat{\mathbf{s}}_{\text{chill}}^{(K)}$
+that are then completed and verified.
+For each of these, we define a residual
+$\mathbf{r}^{\mathrm{red}} = b^{\mathrm{red}} - A^{\mathrm{red}}(\hat{\mathbf{s}}_{\text{cruel}}\cup\hat{\mathbf{s}}_{\text{chill}})$
+that now depends only on the cool bits and the error.
+
+\paragraph{Stage 3: Cool phase (easy part) and verification.}
+For each chill candidate in order of likelihood, we solve for the remaining bits in $I_{\text{cool}}$.
+The remaining weight is
+$h_{\text{cool}} = h - (\|\hat{\mathbf{s}}_{\text{cruel}}\|_0 + \|\hat{\mathbf{s}}_{\text{chill}}\|_0)$.
+If $h_{\text{cool}}=0$ we set all cool bits to~0.
+Otherwise we exploit that the completion columns are heavily reduced and the residual is close to a pure error term.
+Our default completion backend (\texttt{cool\_rank\_red}) performs a single ranking step in reduced space:
+for each candidate column $j$ in the completion pool it computes the standard deviation of the centred residual after subtracting
+that column, and then selects the $h_{\text{cool}}$ best-ranked columns.
+(If Stage~1 brute-forces only a prefix of $I_{\text{cruel}}$, the remaining cruel indices are included in the completion pool.)
+This yields $\hat{\mathbf{s}}_{\text{cool}}$.
+
+We then form the full candidate secret
+$\hat{\mathbf{s}} = \hat{\mathbf{s}}_{\text{cruel}} \,\Vert\, \hat{\mathbf{s}}_{\text{chill}} \,\Vert\, \hat{\mathbf{s}}_{\text{cool}}$
+and check it on the original instance by computing the centred error
+$\mathbf{e} = \langle \mathbf{A}\hat{\mathbf{s}}-\mathbf{b}\rangle_q$.
+If $\mathbf{e}$ is statistically consistent with $\chi_e$
+(in our experiments: $\mathrm{sd}(\mathbf{e}) < 2\sigma$)
+we accept and output $\hat{\mathbf{s}}$.
+Otherwise we try the next chill candidate (and, in the worst case, the next cruel candidate).
+If the variance profile has no intermediate slope ($|I_{\text{chill}}|\approx 0$),
+the CCC strategy naturally degenerates to the original two-phase C+C attack.
+
+\section{Algorithmic Outline}
+
+\paragraph{Algorithmic summary.}
+For convenience, Algorithm~\ref{alg:ccc-attack} summarises the online CCC key-recovery loop in a compact style form.
+The algorithm is written in terms of a small set of named subroutines (e.g., \textproc{preproc}, \textproc{VarCut}, \textproc{score-cruel}, \textproc{BeamChill}, \textproc{recover-cool}, \textproc{Verify}) whose semantics are defined in the surrounding sections; the short cheatsheet below the algorithm restates the few conventions that are easy to forget (e.g., centering $\langle\cdot\rangle_q$ and the chill-weight allocation rule).
+
+\begin{algorithm}[tb]
+  \captionsetup{font=scriptsize}
+  \caption{\textsc{CCC-Attack}$(A,b,q,h;\ \textnormal{preproc},\textproc{VarCut},\Theta;\ D,B_{\mathrm{cr}},K)$}
+  \label{alg:ccc-attack}
+  \small
+  \begin{algorithmic}[1]
+  \State $(A^{\mathrm{red}},b^{\mathrm{red}})\gets \textnormal{preproc}(A,b)$ \Comment stack/BKZ + centering
+  \State $\sigma_j \gets \mathrm{sd}(\langle A^{\mathrm{red}}_{:,j}\rangle_q)$ for $j\in[n]$
+  \State $(I_{\mathrm{cr}},I_{\mathrm{ch}},I_{\mathrm{co}})\gets \textproc{VarCut}(\{\sigma_j\})$ \Comment per-instance zoning + fixed order
+  \State $I_{\mathrm{cr}}^{(D)} \gets \textproc{Prefix}(I_{\mathrm{cr}},D)$; $I_{\mathrm{cr}}^{\mathrm{rest}}\gets I_{\mathrm{cr}}\setminus I_{\mathrm{cr}}^{(D)}$
+  \State Build $S_u=\{x\in\{0,1\}^n:\ \mathrm{supp}(x)\subseteq I_{\mathrm{cr}}^{(D)},\ \|x\|_0\in[k_{\min},k_{\max}]\}$
+  \State $L(x)\gets \textproc{ScoreCruel}((A^{\mathrm{red}}x-b^{\mathrm{red}})\bmod q)$ for all $x\in S_u$
+  \State $\mathcal{C}_u \gets \textproc{Top}(\{(x,L(x)) : x\in S_u\},B_{\mathrm{cr}})$ \Comment best-first (max or min; see cheatsheet)
+  \For{each $x\in\mathcal{C}_u$ (best-first)}
+    \State $y \gets \langle b^{\mathrm{red}}-A^{\mathrm{red}} x\rangle_q$
+    \State $p_j \gets \Theta(\mathrm{Feat}(A^{\mathrm{red}},y,j))$ for all $j\in I_{\mathrm{ch}}$
+    \State $h_{\mathrm{rem}}\gets h-\|x\|_0$
+    \State $b_{\mathrm{ch}}\gets \textproc{AllocChill}(h_{\mathrm{rem}},|I_{\mathrm{ch}}|,|I_{\mathrm{co}}|)$
+    \State $k_{\mathrm{list}}\gets \textproc{Band}(b_{\mathrm{ch}},\Delta_k)$ \Comment try $k=b_{\mathrm{ch}}$ and nearby sizes (and $k=0$)
+    \State $\mathcal{C}_h \gets \textproc{BeamChill}(p,k_{\mathrm{list}})$ \Comment fixed-weight supports on $I_{\mathrm{ch}}$ (ranked by $\sum\log p_j$)
+    \For{each support $H\in \mathcal{C}_h[1..K]$ (best-first)}
+       \State $b_{\mathrm{co}}\gets h-\|x\|_0-|H|$
+       \State $P\gets I_{\mathrm{co}}\cup I_{\mathrm{cr}}^{\mathrm{rest}}$ \Comment completion pool (if Stage~2 disabled: also add $I_{\mathrm{ch}}$)
+       \State $\hat{s}\gets \textproc{CoolRankRed}(A^{\mathrm{red}},b^{\mathrm{red}},x,H,P,b_{\mathrm{co}})$ \Comment one-step ranking in reduced space
+       \If{$\textproc{Verify}(A,b,\hat{s};\chi_e)$} \State \Return $\hat{s}$ \EndIf
+    \EndFor
+  \EndFor
+  \State \Return $\bot$
+  \Statex \rule{\linewidth}{0.2pt}
+  \Statex \textbf{Cheatsheet.}
+  \Statex $(\cdot)\bmod q$: residues in $[0,q)$; $\langle\cdot\rangle_q$: center to $(-q/2,q/2]$.
+  \Statex $D$: cruel brute-force dimension ($I_{\mathrm{cr}}^{(D)}$ is the first $D$ indices of $I_{\mathrm{cr}}$ in \textproc{VarCut} order; default $D=|I_{\mathrm{cr}}|$).
+  \Statex \textproc{ScoreCruel}: default \texttt{score\_uncentered\_max} maximizes $\mathrm{sd}\bigl((A^{\mathrm{red}}x-b^{\mathrm{red}})\bmod q\bigr)$; alternative \texttt{score\_centered\_min} minimizes $\mathrm{sd}\bigl(\langle(A^{\mathrm{red}}x-b^{\mathrm{red}})\bmod q\rangle_q\bigr)$.
+  \Statex $[k_{\min},k_{\max}]$: cruel HW range (often around $k_0=\mathrm{round}(hD/n)$, with a small $\pm\Delta$ band).
+  \Statex \textproc{AllocChill}: e.g.\ Eq.~\eqref{eq:chill-b}; \textproc{Band}$(b_{\mathrm{ch}},\Delta_k)$ tries sizes in $[b_{\mathrm{ch}}\!-\!\Delta_k,\dots,b_{\mathrm{ch}}\!+\!\Delta_k]$ (and includes $0$).
+  \Statex \textproc{BeamChill}: fixed-weight subset beam over the top-$P$ chill indices by $p_j$, ranked by $\sum_{j\in S}\log p_j$ (interleaved across $k\in k_{\mathrm{list}}$).
+  \Statex \textproc{CoolRankRed}: one-step completion by ranking columns via the resulting centred residual std in reduced space; $K$: max chill candidates completed/verified per cruel candidate.
+  \end{algorithmic}
+\end{algorithm}
+  
+\paragraph{How to read the outline and why it matters.}
+Algorithm~\ref{alg:ccc-attack} makes explicit that the chill predictor $\Theta$ is used only as a \emph{prioritization} oracle: it outputs per-bit marginals $p_j$ to seed a small fixed-weight beam over $I_{\text{chill}}$, while candidate secrets are accepted solely by \textproc{Verify} on the \emph{original} instance $(A,b)$.
+Thus the correctness criterion is unchanged; learning affects only the order in which chill patterns are explored.
+This separation is also what drives the running-time trade-off analyzed next: the dominant combinatorial factors are the cruel enumeration budget ($B_{\text{cr}}$ and the size of $S_u$) and the chill candidate cap ($K$) (together with the beam pool/width inside \textproc{BeamChill}), while the cool completion is comparatively lightweight.
+
+For reproducibility, Appendix~\ref{app:ccc-details} provides an expanded reference pseudocode consistent with Algorithm~\ref{alg:ccc-attack}.
+
+\subsection{CCC vs.\ Cool \& Cruel baseline: algorithmic differences}
+\label{sec:ccc-vs-cc}
+
+CCC is designed to preserve the overall C+C control flow (reduce/stack $\rightarrow$ score-and-keep a small set of cruel guesses $\rightarrow$ complete and verify),
+while refining the intermediate portion of the variance profile.
+For reference, Appendix~\ref{app:ccc-details} includes our expanded CCC pseudocode, and Appendix Algorithm~\ref{alg:cc-baseline} restates the original two-zone
+Cool\,+\,Cruel outline from~\cite{CoolCruel} in a comparable style.
+Table~\ref{tab:ccc-vs-cc} summarizes the practical differences that matter for implementation and interpretation.
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{High-level comparison of the two-zone C+C baseline and CCC.}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\linewidth}{@{}l X X@{}}
+    \toprule
+    Component & Cool\,+\,Cruel (C+C) & Cool--Chill--Cruel (CCC) \\
+    \midrule
+    Preprocessing & build $(A^{\mathrm{red}},b^{\mathrm{red}})$ by reduction + stacking & same \textproc{preproc} (CCC does not change the reduction step) \\
+    Partition of indices & 2 zones: choose $n_u$ and split $A^{\mathrm{red}}=[A_u\mid A_r]$ & 3 zones from the per-instance variance profile (\textproc{VarCut}): $I_{\mathrm{cr}},I_{\mathrm{ch}},I_{\mathrm{co}}$ \\
+    Stage~1 (Cruel) search & enumerate $s_u$ in a chosen HW range on $n_u$ coordinates; keep best/top-$K$ by \textproc{score-cruel} & same outer shape; optionally brute-force only a prefix of $I_{\mathrm{cr}}$ of size $D$; keep top $B_{\mathrm{cr}}$ by \textproc{ScoreCruel} (default: wraparound std objective, C+C-aligned) \\
+    Stage~2 (Chill) & none & learn per-bit marginals $p_j$ on $I_{\mathrm{ch}}$ and enumerate a small list of fixed-weight chill supports (beam; optionally multiple $k$ via $\Delta_k$) \\
+    Stage~3 completion & \textproc{recover-cool}: greedy/linear completion on the remaining coordinates & \textproc{CoolRankRed}: one-step ranking completion in reduced space on a completion pool, followed by \textproc{Verify} on $(A,b)$ \\
+    Acceptance criterion & verify candidate on original $(A,b)$ w.r.t.\ $\chi_e$ & identical: \textproc{Verify} on original $(A,b)$; learning affects only candidate ordering \\
+    \bottomrule
+  \end{tabularx}
+  \label{tab:ccc-vs-cc}
+\end{table}
+
+\paragraph{Chill-guided hypotheses (what is new).}
+Fix a cruel candidate $x$ and the centred reduced residual $y=\langle b^{\mathrm{red}}-A^{\mathrm{red}}x\rangle_q$.
+The chill model outputs marginals
+$p_j \approx \Pr[s_j=1 \mid \mathrm{Feat}(A^{\mathrm{red}},y,j)]$ for $j\in I_{\mathrm{ch}}$.
+CCC treats these as a prior over supports and generates a small list of fixed-weight hypotheses by approximately maximizing
+\[
+  \sum_{j\in S}\log p_j
+  \qquad \text{subject to } S\subseteq I_{\mathrm{ch}},\ |S|=k,
+\]
+for one or several $k$ values near the budget $b_{\mathrm{ch}}$ (optionally including $k=0$).
+This is the only point where learning enters the attack: candidate acceptance remains entirely governed by \textproc{Verify} on the original instance.
+
+\paragraph{\texttt{cool\_rank\_red} completion (why it is cheap).}
+For each chill hypothesis, CCC completes the remaining coordinates by a single ranking step in reduced space.
+Given the base residual $r_{\text{base}}=\langle b^{\mathrm{red}}-A^{\mathrm{red}}x-\sum_{j\in S}A^{\mathrm{red}}_{:,j}\rangle_q$,
+\texttt{cool\_rank\_red} scores each completion index $j$ in the pool by the standard deviation of the centred residual after subtracting the centred column
+and selects the $b_{\mathrm{co}}$ best-ranked indices.
+This mirrors the ``score-then-complete'' spirit of C+C, but inserts a learned hypothesis generator for the intermediate-variance band and uses a lightweight
+reduced-space ranking as the completion backend before verifying on $(A,b)$.
+
+\paragraph{Toy walk-through.}
+For a tiny example with $(n,m,q,h)=(15,40,97,5)$, suppose the partition yields
+$|I_{\text{cruel}}|=5$, $|I_{\text{chill}}|=3$, $|I_{\text{cool}}|=7$ and the (permuted) secret is
+$10010 \mid 010 \mid 0010001$.
+Stage~1 enumerates $\binom{5}{2}=10$ cruel patterns (weight-constrained), selects $\hat{s}_u=10010$ via
+\textproc{ScoreCruel}, and sets $h_{\mathrm{rem}}=3$.
+Stage~2 predicts $\boldsymbol{p}=(0.12,0.81,0.34)$ on chill with $b_{\text{chill}}=1$, so the seed is $010$ and
+\textproc{BeamChill} explores the fixed-weight supports $\{010,001,100\}$ (ranked by the log-prior).
+Stage~3 calls \texttt{cool\_rank\_red} to complete the remaining coordinates and accepts only if \textproc{Verify}$(A,b,\hat{s};\chi_e)$ succeeds.
+The full worked example and reproducible code are provided in~\cite{CCC-GitHub}.
+
+% ----------------------------------------------------------------------
+
+\chapter{Chill-Region Learning Model}
+\label{chap:chill-model}
+
+This chapter formalizes the learning component used in Stage~2 of CCC: a lightweight per-bit predictor
+$\Theta$ that outputs marginal probabilities $p_j \approx \Pr[s_j = 1]$ for $j \in I_{\text{chill}}$.
+The model is \emph{only} used to prioritize a small search; final acceptance remains based on the same
+verification test used elsewhere (the ML is “prioritized, verifier-checked”).%
+
+\section{Learning task and interface}
+After reduction/stacking and variance partitioning, we permute columns so that
+$A^{\mathrm{red}} = [\,A_u \mid A_h \mid A_r\,]$ (cruel/chill/cool) and likewise
+$s = s_u \parallel s_h \parallel s_r$ as in our CCC outline.
+Given a cruel candidate $\hat{s}_u$ from Stage~1 (i.e., the restriction of a global candidate $\hat{s}$ to the cruel block),
+define the centered Stage~1 residual
+\begin{equation}
+  y \;:=\; \langle\, b^{\mathrm{red}} - A_u \hat{s}_u \,\rangle_q \in \bigl(-\tfrac{q}{2},\tfrac{q}{2}\bigr]^m,
+\end{equation}
+which is the input “syndrome” for deciding the intermediate bits.
+For each chill index $j\in I_{\text{chill}}$ we build a feature vector $x_j\in\mathbb{R}^d$
+from $(A^{\mathrm{red}},y)$, and the model returns
+\begin{equation}
+  p_j \;=\; \Theta(x_j) \;\approx\; \Pr[s_j=1 \mid x_j], \qquad j\in I_{\text{chill}}.
+\end{equation}
+These $p_j$ are treated as approximately independent bit-priors to seed a small beam search in the chill band.
+(See also the Stage~2 description and the beam-search refinement in our main CCC strategy.)%
+
+\section{Feature design for chill columns}
+We require features that are (i) cheap to compute, (ii) stable under the fixed column order after reduction,
+and (iii) informative about whether setting $s_j\leftarrow 1$ improves the likelihood.
+Concretely, we propose the following feature blocks, consistent with the “variance/slope/residual correlation/flip-probe”
+design already sket-ched in our CCC materials.%
+
+\paragraph{(F1) Variance-profile features.}
+Let $\sigma_j = \mathrm{sd}(A^{\mathrm{red}}_{:,j})$ be the per-column standard deviation used to define
+$I_{\text{cruel}},I_{\text{chill}},I_{\text{cool}}$.
+We include the dimensionless (normalized) standard-deviation level $\sigma_j/q$
+(and its log, e.g.\ $\log(\sigma_j/q+\varepsilon)$ with $\varepsilon=10^{-6}$), together with a short local
+slope/curvature summary (first/second differences and small-window mean/variance) to capture the Z-slope
+inside $I_{\text{chill}}$.
+In the concrete v1 feature set used in our experiments, we additionally include a lightly smoothed profile value
+$v_{\text{smooth},j}$ and compute slope/curvature on this smoothed profile for stability.
+
+More explicitly, we use the following scalar summaries for each column index $j$ (with boundary indices
+handled by clamping or one-sided differences):
+\[
+  v_j := \frac{\sigma_j}{q},
+  \qquad
+  \ell_j := \log\!\bigl(v_j+\varepsilon\bigr),
+\]
+\[
+  \Delta v_j := v_{j+1}-v_j,
+  \qquad
+  \Delta^2 v_j := v_{j+1}-2v_j+v_{j-1}.
+\]
+For a small window size $w\in\mathbb{N}$, we also include local aggregates
+\[
+  \mu^{(w)}_j := \frac{1}{2w+1}\sum_{t=-w}^{w} v_{j+t},
+  \qquad
+  \nu^{(w)}_j := \frac{1}{2w+1}\sum_{t=-w}^{w}\bigl(v_{j+t}-\mu^{(w)}_j\bigr)^2,
+\]
+which summarize the local level and variability of the variance profile around $j$.
+
+
+% \paragraph{(F1) Variance-profile features.}
+% Let $\sigma_j = \mathrm{sd}(A^{\mathrm{red}}_{:,j})$ be the per-column standard deviation used to define
+% $I_{\text{cruel}},I_{\text{chill}},I_{\text{cool}}$.
+% Include normalized values such as
+% \[
+%   \sigma_j/q,\quad \log(\sigma_j),\quad
+%   \Delta\sigma_j := \sigma_{j+1}-\sigma_j,\quad
+% \]
+% \[
+%   \Delta^2\sigma_j := \sigma_{j+1}-2\sigma_j+\sigma_{j-1},
+% \]
+% and small-window averages (e.g., mean/var of $\{\sigma_{j-w},\\\dots,\sigma_{j+w}\}$) to capture local “Z-slope.”%
+
+% \paragraph{(F1) Variance-profile features.}
+% Let $\sigma_j = \mathrm{sd}(A^{\mathrm{red}}_{:,j})$ be the per-column standard deviation used to define
+% $I_{\text{cruel}},I_{\text{chill}},I_{\text{cool}}$.
+% Include the dimensionless (normalized) standard-deviation level $\sigma_j/q$
+% (and its log, e.g.\ $\log(\sigma_j/q+\varepsilon)$) (where $\varepsilon=10^{-6}$), together with a short local slope/curvature summary
+% (first/second differences and a small window mean/variance) to capture the Z-slope inside $I_{\text{chill}}$.
+
+\paragraph{(F2) Column statistics (distributional shape).}
+Include moments and norms of the centered column entries, e.g.
+\[
+  \|A^{\mathrm{red}}_{:,j}\|_2,\quad \|A^{\mathrm{red}}_{:,j}\|_\infty,\quad
+  \text{mean},\ \text{sd},\ \text{clipped skew/kurtosis},
+\]
+which capture how “uniform-like” vs “reduced-like” the column behaves in the chill band.%
+
+\paragraph{(F3) Residual coupling.}
+A direct signal is the correlation between the residual and the $j$-th column:
+\[
+  c_j \;:=\; \frac{\langle A^{\mathrm{red}}_{:,j},\, y\rangle}{\|A^{\mathrm{red}}_{:,j}\|_2 \cdot \|y\|_2},
+  \qquad
+  \tilde{c}_j \;:=\; \langle A^{\mathrm{red}}_{:,j},\, y\rangle,
+\]
+using z-scored / normalized variants as well.
+(These correspond to the “correlation with the current residual” feature family.)%
+
+\paragraph{(F4) Std-$\Delta$ flip probes (verifier-aligned).}
+In the experiments in this thesis we use a simple ``one-bit flip'' probe that is aligned with our final verification rule
+and with the reduced-space completion backend (\texttt{cool\_rank\_red}), without requiring a separate dual feature bank.
+Let $a_j:=\langle A^{\mathrm{red}}_{:,j}\rangle_q\in(-\tfrac{q}{2},\tfrac{q}{2}]^m$ be the centred $j$-th reduced column and let
+$y\in(-\tfrac{q}{2},\tfrac{q}{2}]^m$ be the centred Stage~1 residual.
+Define the two flip residuals
+\begin{equation}
+  y^{(-)}_j \;:=\; \langle\, y - a_j\,\rangle_q,\qquad
+  y^{(+)}_j \;:=\; \langle\, y + a_j\,\rangle_q,
+\end{equation}
+and their standard deviations
+$s_0:=\mathrm{sd}(y)$, $s^-_j:=\mathrm{sd}(y^{(-)}_j)$, $s^+_j:=\mathrm{sd}(y^{(+)}_j)$.
+We include the normalized flip statistics
+\[
+  \left[\,
+    \frac{s_0}{q},\ \frac{s^-_j}{q},\ \frac{s^+_j}{q},\ \frac{s^-_j-s_0}{q},\ \frac{s^+_j-s_0}{q}
+  \,\right],
+\]
+which directly measure whether subtracting (resp.\ adding) the column makes the residual ``more error-like'' in the centred sense.
+For binary secrets, the ``minus'' probe corresponds to the hypothesis $s_j=1$ (subtract the column contribution from the residual).
+
+\paragraph{Remark (about earlier dual-bank F4 drafts).}
+Earlier drafts considered analogous flip probes derived from a small bank of dual vectors (distance-to-integer / wrapped-Gaussian style).
+Our implementation used for the reported experiments instead adopts the std-$\Delta$ probe above (denoted \texttt{f4\_mode=std\_delta})
+to keep feature extraction self-contained and consistent with the verification statistic.
+
+\paragraph{Practical feature budget (used in experiments).}
+In the concrete feature version used throughout our Step~D/E/F experiments (\texttt{feature\_version=trainchill\_f\_v1}),
+we use $d=14$ features for (F1)--(F3) and optionally add $5$ std-$\Delta$ flip features in (F4), giving $d=19$ when \texttt{f4\_mode=std\_delta}.%
+
+\section{Training data generation and export (TrainChill)}
+A key reader's concern is “how do you get labels?”
+In our setting labels are obtained by simulation, but importantly \emph{through the same reduction/stacking and zoning pipeline as the attack},
+so that the feature distribution at training time matches inference time.
+In the experimental pipeline used in this thesis, we materialize reduced instances on disk and then export per-chill-column examples from these
+cached artifacts (Algorithm~\ref{alg:trainchill}).
+
+Concretely, for each materialized item (indexed by $(n,q,h,\text{group},\text{seed})$) we load
+$A^{\mathrm{red}}$ (\codefile{train_A.npy}), $b^{\mathrm{red}}$ (\texttt{train\_b}), the corresponding secret $s$ (\texttt{secret}), and \texttt{varcut.json}.
+We form an oracle residual $y=\langle b^{\mathrm{red}}-A^{\mathrm{red}}_{:,I_{\text{cruel}}} s_{I_{\text{cruel}}}\rangle_q$
+and for each $j\in I_{\text{chill}}$ export a labeled example $(x_j,\ell_j)$ with $\ell_j=s_j\in\{0,1\}$ and
+$x_j=\mathrm{Feat}_{v1}(A^{\mathrm{red}},y,j;\texttt{f4\_mode})$.
+Because many secrets share the same $A^{\mathrm{red}}$ within a group, we split train/validation/test by
+$\texttt{gid}=\mathrm{md5}(A^{\mathrm{red}})$ (not by columns) to avoid leakage.
+
+\section{Model family: logistic regression (baseline) and gradient-boosted trees (upgrade)}
+Because CCC is cost-sensitive and the chill model is called many times during a solve,
+we start with a model whose inference cost is negligible compared to lattice reduction and the Stage~1/verification scoring work.
+In the experimental pipeline used in this thesis, we use the following two lightweight families.%
+
+\paragraph{Baseline: logistic regression.}
+Let $\ell_j$ be the logit and $p_j=\sigma(\ell_j)$ with $\sigma(\cdot)$ the sigmoid:
+\begin{equation}
+  \ell_j \;=\; \theta^\top x_j + b,\qquad p_j \;=\; \sigma(\ell_j).
+\end{equation}
+This is fast ($O(d)$ per bit), robust with limited data, and interpretable for debugging which features matter.
+In our implementation we train an L2-regularized logistic regression on standardized features and use the per-example
+\texttt{sample\_weight} exported by \textproc{TrainChill} (see below).
+
+\paragraph{Upgrade: histogram gradient boosting (HGB).}
+When a linear separator underfits, we upgrade to a small gradient-boosted tree model
+(\texttt{HistGradientBoostingClassifier} with \codefile{loss=log_loss}).
+This captures non-linear feature interactions while keeping inference cheap, and it does not require feature scaling.
+
+\paragraph{Calibration (measured; optional post-hoc).}
+In CCC we primarily need a stable \emph{ranking} of chill indices, so calibration is not strictly required.
+In the experiments in this thesis we \emph{measure} probability quality (log-loss and ECE), but we do not apply post-hoc
+calibration in the main pipeline.
+If tighter calibration is desired, one can apply temperature scaling (for LR logits) or a generic post-hoc calibrator
+(e.g., Platt/isotonic) on a held-out split without changing the feature map or CCC wiring.%
+
+\section{Training objective, imbalance handling, and evaluation metrics}
+\paragraph{Loss (weighted log-loss + regularization).}
+Given labeled examples $(x_i,y_i)$ with $y_i\in\{0,1\}$ and $p_i=\Theta(x_i)$, we minimize a weighted log-loss
+\[
+  \mathcal{J}(\Theta)
+    = -\sum_i w_i\Bigl(y_i\log p_i + (1-y_i)\log(1-p_i)\Bigr) + \Omega(\Theta),
+\]
+where $w_i$ compensates class imbalance (sparsity) and $\Omega$ is the model-specific regularizer (L2 for LR; tree/leaf
+and optional L2 regularization for HGB in our implementation).
+In our exporter, weights are computed \emph{per instance} from the chill-label base rate:
+if $\mathrm{pos}=\Pr[y=1]$ among $j\in I_{\text{chill}}$ for that instance, we set
+$w_{\!+}\!=1/(\mathrm{pos}+\varepsilon)$ and $w_{\!-}\!=1/(1-\mathrm{pos}+\varepsilon)$ and attach
+$w_i=w_{\!+}$ or $w_{\!-}$ as \texttt{sample\_weight}.%
+
+\paragraph{Suggested training hyperparameters.}
+For logistic regression (used as the baseline in Step~E): standardize features using the train split, then train an
+L2-regularized \texttt{LogisticRegression} (LBFGS) with \texttt{C=1.0} and \texttt{max\_iter=200}, using the exported
+\texttt{sample\_weight}.
+For the HGB upgrade (also used in Step~E): \texttt{max\_iter=200}, \texttt{learning\_rate=0.1},
+\texttt{max\_depth=3}, \codefile{max_leaf_nodes=31}, \texttt{min\_samples\_leaf=20},
+\texttt{l2\_regularization=0.0}, again using \texttt{sample\_weight}.%
+
+\paragraph{Metrics (what we actually need for CCC).}
+We report:
+(i) cross-entropy / log-loss (probability quality),
+(ii) AUC (ranking robustness under imbalance),
+(iii) calibration error (ECE / reliability curve),
+and (iv) \emph{recall@}$b_{\text{chill}}$: the fraction of true ones in $I_{\text{chill}}$ contained in the top-$b_{\text{chill}}$
+predicted bits (averaged over instances; note $b_{\text{chill}}$ varies by instance via the budget rule).
+As an optional diagnostic (not used as a primary reported metric), one can also record when the true chill support would appear
+under the fixed-weight beam induced by the model's prior, but CCC correctness is still decided by \textproc{Verify}.%
+
+\section{How the learned probabilities plug into CCC}
+Given $p_j$ for $j\in I_{\text{chill}}$ and a cruel candidate $\hat{s}_u$,
+we decide a target number of ones in the chill region based on the remaining Hamming weight budget
+$h_{\mathrm{rem}} = h-\|\hat{s}_u\|_0$ and region sizes, e.g. eq.~\eqref{eq:chill-b};
+then set to $1$ the $b_{\text{chill}}$ indices in $I_{\text{chill}}$ with largest $p_j$,
+obtaining an initial $\hat{s}^{(1)}_{\text{chill}}$. 
+We then run a \emph{fixed-weight subset beam} in the chill band: restrict attention to a small pool of the top-$P$ indices by $p_j$,
+enumerate size-$k$ supports (by default $k=b_{\text{chill}}$, optionally also nearby sizes and $k=0$), and rank supports by the log-prior score
+$\sum_{j\in S}\log p_j$.
+Only the first $K$ chill hypotheses are completed using a one-step reduced-space ranking completion heuristic
+(denoted \texttt{cool\_rank\_red} in our implementation) and checked by \textproc{Verify} on the original instance.
+Thus, $\Theta$ only concentrates the search; correctness is still decided by \textproc{Verify}.
+
+% ----------------------------------------------------------------------
+
+\section{Implementation notes (feature standardization, caching, and cost)}
+\label{sec:chill-impl-notes}
+
+\paragraph{Feature normalization and centering.}
+All scalar features are computed on the \emph{centered} representatives in
+$\bigl(-\tfrac{q}{2},\tfrac{q}{2}\bigr]$ (both for $A^{\mathrm{red}}$ columns and residual vectors),
+so that dot-products and norms behave consistently across instances.
+For the logistic-regression baseline we standardize features with train-set statistics:
+for each coordinate $k\in\{1,\dots,d\}$, replace $x_{j,k}$ by
+\[
+  \bar{x}_{j,k} \;=\; \frac{x_{j,k}-\mu_k}{\sigma_k+\varepsilon},
+\]
+where $(\mu_k,\sigma_k)$ are computed over the training split, and $\varepsilon\!>\!0$ is a small constant.
+This keeps the logistic-regression optimization well-conditioned and makes L2 regularization meaningful.
+At inference time, the same $(\mu_k,\sigma_k)$ are reused without recomputation.
+For the HGB upgrade, feature scaling is not required and we use the raw features (the centering semantics above still apply).
+
+\paragraph{Caching and reuse (variance profile + residual).}
+In the feature version used in our experiments, feature extraction does \emph{not} require a separate dual feature bank.
+Instead, we reuse (i) the variance-profile arrays and index sets produced by \textproc{VarCut} for a fixed reduced matrix
+(e.g., $v_{\text{raw}}$ and $v_{\text{smooth}}$ and the set $I_{\text{chill}}$), and (ii) the centred residual
+$y=\langle b^{\mathrm{red}}-A_u\hat{s}_u\rangle_q$ for each cruel candidate.
+In our experimental pipeline, many secrets share the same reduced matrix $A^{\mathrm{red}}$; we identify such groups by
+$\texttt{instance\_group\_id}:=\mathrm{md5}(\texttt{train\_A.npy})$ and split training/validation/test by this id to avoid leakage.
+
+\paragraph{Feature versioning and \texttt{f4\_mode}.}
+To prevent silent train/inference mismatch, we treat the feature map as versioned.
+All reported results use \texttt{feature\_version=trainchill\_f\_v1} with \texttt{f4\_mode=std\_delta};
+we also support \texttt{f4\_mode=none} (drop the flip-probe block) as a controlled ablation.
+The chosen \texttt{feature\_version} and \texttt{f4\_mode} are stamped in exported dataset metadata and reused at inference.
+
+\paragraph{Per-instance compute budget.}
+For each instance, (F1)--(F3) can be computed in $O(m\cdot n_{\text{chill}})$ time with a small number of passes over the chill columns
+(and $O(m)$ to form the residual).
+The std-$\Delta$ flip probes in (F4) also have $O(m\cdot n_{\text{chill}})$ cost (larger constant), since they require evaluating
+$\mathrm{sd}(y^{(-)}_j)$ and $\mathrm{sd}(y^{(+)}_j)$ for all $j\in I_{\text{chill}}$.
+In implementation, we compute these quantities using row-chunking to keep memory usage bounded.
+
+\paragraph{Inference-time stability.}
+Because the chill region may shift with preprocessing strength (and thus with the observed Z-slope),
+we always compute features \emph{after} the variance partitioning, and only for $j\in I_{\text{chill}}$.
+This keeps the model's domain consistent and reduces dataset shift between training and attack-time usage.
+
+% ----------------------------------------------------------------------
+
+\section{Training procedure for the chill predictor}
+\label{sec:chill-train-proc}
+
+We now specify a standardized training routine for the chill-region predictor $\Theta$.
+In our experimental pipeline, training data are produced by \emph{exporting} per-chill-column feature/label pairs from
+materialized reduced instances (the same $(A^{\mathrm{red}},b^{\mathrm{red}})$ representation and the same \textproc{VarCut} zoning
+that are used at attack time). This keeps provenance explicit and minimizes train--test mismatch.
+
+\paragraph{Training inputs.}
+Fix a collection $\mathcal{I}$ of materialized instances produced by the CCC preprocessing pipeline.
+Each item provides the reduced matrix $A^{\mathrm{red}}$ (cached as \texttt{train\_A.npy}), the reduced right-hand side $b^{\mathrm{red}}$
+for a particular secret (cached as \texttt{train\_b\_\{h\}\_\{seed\}.npy}), the corresponding secret $s$ (cached as \texttt{secret\_\{h\}\_\{seed\}.npy}),
+and the zoning metadata (\codefile{varcut.json} with $I_{\text{cruel}},I_{\text{chill}},I_{\text{cool}}$ in \texttt{train\_A\_profile} index space).
+Fix the feature specification (\codefile{feature_version} and \codefile{f4_mode}); throughout this thesis we use
+\codefile{feature_version=trainchill_f_v1} and \texttt{f4\_mode=std\_delta}.
+For label realism, we also specify an export mode; the default used in our experiments is \codefile{oracle_residual},
+which simulates Stage~1 success by forming the residual using the true cruel bits.
+
+\paragraph{Output.}
+A trained predictor $\Theta$ and feature standardization statistics $(\mu,\sigma)$,
+optionally with a calibration temperature $\tau$.
+
+\begin{algorithm}[!h]
+  \captionsetup{font=scriptsize}
+  \caption{\textsc{TrainChill}$(\mathcal{I};\ \texttt{feature\_version},\texttt{f4\_mode},\texttt{export\_mode})$}
+  \label{alg:trainchill}
+  \begin{algorithmic}[1]
+  \small
+  \raggedright
+  \setlength{\emergencystretch}{2em}
+  
+  \State Initialize dataset $\mathcal{D}\leftarrow\emptyset$.
+  \For{each materialized item $I\in\mathcal{I}$ (identified by $(n,q,h,\text{group},\text{seed})$)}
+    \State Load $(A^{\mathrm{red}},b^{\mathrm{red}},s)$ and zoning $(I_{\text{cruel}},I_{\text{chill}},I_{\text{cool}})$ (in \texttt{train\_A\_profile} order).
+    \State Set $\texttt{gid}\leftarrow \mathrm{md5}(A^{\mathrm{red}})$ (instance-group id).
+    \State \textbf{Oracle residual (default):} $y \leftarrow \langle b^{\mathrm{red}} - A^{\mathrm{red}}_{:,I_{\text{cruel}}}\, s_{I_{\text{cruel}}}\rangle_q$.
+    \For{$j \in I_{\text{chill}}$}
+      \State $x_j \leftarrow \mathrm{Feat}_{v1}(A^{\mathrm{red}},y,j;\ \texttt{f4\_mode})$.
+      \State Label $\ell_j \leftarrow s_j \in\{0,1\}$.
+      \State Append $(x_j,\ell_j,\texttt{gid})$ to $\mathcal{D}$.
+    \EndFor
+  \EndFor
+  \State Split $\mathcal{D}$ into train/valid/test \emph{by} $\texttt{gid}$ (no group overlap).
+  \State Compute $(\mu,\sigma)$ on train; standardize all $x$ using $(\mu,\sigma)$.
+  \State Fit logistic regression (LR) or histogram gradient boosting (HGB) on the training split.
+  \State (Optional) Fit temperature $\tau$ on valid (logit scaling).
+  \State \Return $\Theta$, $(\mu,\sigma)$, and (optional) $\tau$.
+  
+  \Statex \rule{\linewidth}{0.2pt}
+  \Statex \textbf{Cheatsheet.} $cr/ch/co$ = cruel/chill/cool blocks; $y$ is the centered residual;
+  \texttt{export\_mode=oracle\_residual} uses the true cruel bits; split by $\texttt{gid}=\mathrm{md5}(A^{\mathrm{red}})$ to avoid leakage when multiple secrets share one reduced $A^{\mathrm{red}}$.
+  \end{algorithmic}
+\end{algorithm}
+  
+\paragraph{Implementation notes (strict).}
+We standardize features using $(\mu,\sigma)$ computed on the training split and reuse the same statistics at attack time.
+To avoid leakage when many secrets share the same reduced matrix $A^{\mathrm{red}}$, we split by \texttt{gid} (md5 of \texttt{train\_A.npy} contents), not by individual columns.
+We also enforce that the \texttt{feature\_version} and \texttt{f4\_mode} match between exported datasets and inference.
+
+\paragraph{Notes on train--test consistency.}
+We stress that the dataset is generated \emph{after} applying the identical preprocessing and zoning
+used in the online attack. This prevents a mismatch between the distribution seen in training
+and the chill features encountered during CCC runs.
+
+\paragraph{Optional refinement: imperfect Stage~1.}
+The default export mode \texttt{oracle\_residual} assumes Stage~1 succeeds on the cruel region so that the residual reflects only chill/cool uncertainty.
+To model realistic Stage~1 uncertainty, one can mix in near-miss cruel guesses (e.g., flip 1--2 cruel bits) and recompute $y$,
+thereby training $\Theta$ to tolerate modest residual corruption.
+
+% ----------------------------------------------------------------------
+
+\section{Formal feature map definition}
+\label{sec:chill-feature-map}
+
+We make the feature construction explicit by defining a deterministic, versioned feature map
+\[
+  \mathrm{Feat}_{v1}:\ (\mathbb{Z}_q^{m\times n}\times(-\tfrac{q}{2},\tfrac{q}{2}]^m)\times I_{\text{chill}}
+  \longrightarrow \mathbb{R}^d,
+\]
+where the profile quantities used in (F1) (e.g., $v_{\text{raw}}$ and its smoothed variant) are deterministic functions of $A^{\mathrm{red}}$
+and can be cached per reduced instance for efficiency.
+For each $j\in I_{\text{chill}}$ we define
+\begin{equation}
+\label{eq:feat-map}
+\begin{aligned}
+  x_j &:= \mathrm{Feat}_{v1}(A^{\mathrm{red}},y,j) 
+      = \bigl[
+        x^{(1)}_j \,\|\, x^{(2)}_j \,\|\, x^{(3)}_j \,\|\, x^{(4)}_j
+      \bigr] \in \mathbb{R}^d.
+\end{aligned}
+\end{equation}
+as the concatenation of four blocks, corresponding to (F1)--(F4).
+
+\paragraph{(F1) Variance-profile block.}
+Let $v_{\text{raw}}\in\mathbb{R}^n$ be the normalized per-column standard deviation
+\[
+  v_{\text{raw},j} := \frac{\mathrm{sd}(\langle A^{\mathrm{red}}_{:,j}\rangle_q)}{q},
+\]
+and let $v_{\text{smooth}}$ be a light moving-average smoothing of $v_{\text{raw}}$ (as in \textproc{VarCut}).
+Define first/second differences on the smoothed profile (with boundary indices handled by clamping):
+\[
+  \Delta v_j := v_{\text{smooth},j+1}-v_{\text{smooth},j},
+  \qquad
+  \Delta^2 v_j := v_{\text{smooth},j+1}-2v_{\text{smooth},j}+v_{\text{smooth},j-1}.
+\]
+For a small window radius $w\in\mathbb{N}$, define local aggregates on $v_{\text{smooth}}$
+\[
+  \mu^{(w)}_j := \frac{1}{2w+1}\sum_{t=-w}^{w} v_{\text{smooth},j+t},
+  \qquad
+  \nu^{(w)}_j := \frac{1}{2w+1}\sum_{t=-w}^{w}\bigl(v_{\text{smooth},j+t}-\mu^{(w)}_j\bigr)^2.
+\]
+Then
+\begin{equation}
+\label{eq:f1-block}
+\begin{aligned}
+  x^{(1)}_j \;:=\;
+  \Bigl[
+    &v_{\text{raw},j},\ \log(v_{\text{raw},j}+\varepsilon),\
+    v_{\text{smooth},j},\ \Delta v_j,\ \Delta^2 v_j,\ \mu^{(w)}_j,\ \nu^{(w)}_j
+  \Bigr].
+\end{aligned}
+\end{equation}
+
+\paragraph{(F2) Column-shape block.}
+Let $a_j:=A^{\mathrm{red}}_{:,j}\in\mathbb{Z}_q^m$ be centered to $(-\tfrac{q}{2},\tfrac{q}{2}]^m$ entry-wise,
+and denote $\|a_j\|_p$ its $\ell_p$ norm. Let $\mathrm{skew}(\cdot)$ and $\mathrm{kurt}(\cdot)$ be
+(clipped) empirical skewness and kurtosis. Then
+\begin{equation}
+\label{eq:f2-block}
+  x^{(2)}_j \;:=\;
+  \Bigl[
+    \frac{\|a_j\|_2}{q\sqrt{m}},\
+    \frac{\|a_j\|_\infty}{q},\
+    \frac{\mathrm{sd}(a_j)}{q},\
+    \mathrm{skew}(a_j),\
+    \mathrm{kurt}(a_j)
+  \Bigr].
+\end{equation}
+
+\paragraph{(F3) Residual-coupling block.}
+Let $y\in(-\tfrac{q}{2},\tfrac{q}{2}]^m$ be the centered Stage~1 residual.
+Define the raw and normalized correlations
+\[
+  \tilde{c}_j \;:=\; \langle a_j,y\rangle,\qquad
+  c_j \;:=\; \frac{\langle a_j,y\rangle}{\|a_j\|_2\cdot\|y\|_2+\varepsilon}.
+\]
+We set
+\begin{equation}
+\label{eq:f3-block}
+  x^{(3)}_j \;:=\; \Bigl[\, \frac{\tilde{c}_j}{q^2 m},\ c_j \Bigr].
+\end{equation}
+
+\paragraph{(F4) Std-$\Delta$ flip-summary block (verifier-aligned probes).}
+In our implementation used for the experiments, the optional (F4) block is the std-$\Delta$ flip probe described earlier.
+Let $a_j=\langle A^{\mathrm{red}}_{:,j}\rangle_q$ and define
+\[
+  y^{(-)}_j := \langle y-a_j\rangle_q,\qquad
+  y^{(+)}_j := \langle y+a_j\rangle_q.
+\]
+Let $s_0:=\mathrm{sd}(y)$, $s^-_j:=\mathrm{sd}(y^{(-)}_j)$, $s^+_j:=\mathrm{sd}(y^{(+)}_j)$ and set
+\begin{equation}
+\label{eq:f4-block}
+\begin{aligned}
+  x^{(4)}_j \;:=\;
+  \Bigl[
+    \frac{s_0}{q},\ \frac{s^-_j}{q},\ \frac{s^+_j}{q},\ \frac{s^-_j-s_0}{q},\ \frac{s^+_j-s_0}{q}
+  \Bigr].
+\end{aligned}
+\end{equation}
+When \texttt{f4\_mode=none}, we omit the block $x^{(4)}_j$ entirely; when \texttt{f4\_mode=std\_delta}, we include it as above.
+
+\paragraph{Dimension and standardization.}
+Equations~\eqref{eq:f1-block}--\eqref{eq:f4-block} define a concrete $d$.
+In the v1 feature version used in our experiments, (F1)--(F3) contribute $7+5+2=14$ features and (F4) contributes $5$ features when enabled,
+so $d=14$ for \texttt{f4\_mode=none} and $d=19$ for \texttt{f4\_mode=std\_delta}.
+All coordinates are standardized using the train-set mean/std as described in \S\ref{sec:chill-impl-notes}.
+
+% ----------------------------------------------------------------------
+
+\section{Inference closure and role inside CCC}
+\label{sec:chill-closure}
+We conclude by making explicit how $\Theta$ induces a \emph{finite} chill candidate set that is then
+completed and verified by the CCC attack.  Given $p_j=\Theta(x_j)$ for $j\in I_{\text{chill}}$ and a remaining weight
+budget $h_{\mathrm{rem}}=h-\|\hat{s}_u\|_0$, we select a target chill weight $b_{\text{chill}}$ (e.g.,
+proportional allocation between chill/cool), and define the maximum-a-posteriori fixed-weight chill guess
+
+\begin{equation}
+  \label{eq:map-chill-logodds}
+    \hat{s}^{(1)}_{\text{chill}}
+    \in
+    \arg\max_{\substack{S\subseteq I_{\text{chill}}\\ |S|=b_{\text{chill}}}}
+    \sum_{j\in S} a_j,
+    \qquad a_j:=\log\frac{p_j}{1-p_j},
+\end{equation}
+which is obtained by taking the $b_{\text{chill}}$ largest log-odds $\log\frac{p_j}{1-p_j}$
+(equivalently: the $b_{\text{chill}}$ largest probabilities $p_j$).
+  We then generate additional candidates
+ $\hat{s}^{(2)}_{\text{chill}},\dots,\hat{s}^{(K)}_{\text{chill}}$ via a constrained fixed-weight subset beam search
+over a top-$P$ pool, ranked by $\sum_{j\in S}\log p_j$ (optionally for several $k$ values near $b_{\text{chill}}$).
+Only the top few are propagated to the cool phase, where they are completed and verified.
+
+This closes the inference loop: the learning model $\Theta$ provides a \emph{ranked prior} over chill bits,
+turning what would otherwise be an unstructured fixed-weight enumeration over $I_{\text{chill}}$
+into a small, verification-checked candidate set of size $K$.  In Chapter~\ref{chap:complexity}, we exploit this structure to
+compare CCC's total cost with the two-zone C+C baseline, separating (i) lattice-reduction/stacking cost,
+(ii) cruel enumeration cost, and (iii) chill-guided search cost as a function of $K$, the feature dimension $d$ (and the choice of \texttt{f4\_mode}), and $|I_{\text{chill}}|$.
+% ----------------------------------------------------------------------
+
+\chapter{Experimental Environment, Setup, and Workflow}
+\label{chap:experiments}
+This chapter documents the experimental apparatus and the end-to-end workflow used to produce the thesis tables.
+The key design goal is \emph{thesis-clean provenance}: all artifacts are materialized under a single experiment directory
+\codefile{runs/<exp_id>/} and all comparisons reuse these cached instances (rather than recomputing reduction or resampling silently).%
+
+\section{Hardware and software environment}
+\label{sec:exp-env}
+\paragraph{Hardware.}
+Experiments were executed on a laptop-class workstation with:
+(i) Ubuntu~24.04.1 LTS (x86\_64),
+(ii) an Intel 12th Gen i9-12900H CPU,
+(iii) an NVIDIA GeForce RTX~3080 Mobile / Max-Q GPU (8\,GB VRAM),
+and (iv) 32\,GB DDR5 RAM.%
+
+\paragraph{Software.}
+All scripts were run in a Python environment (Conda) with Python~3.10.15.
+The reduction pipeline uses \texttt{fpylll} for LLL/BKZ primitives; the chill models use \texttt{scikit-learn}
+(\texttt{LogisticRegression} and \texttt{HistGradientBoostingClassifier}).
+The full codebase and reproducible scripts are available in our repository~\cite{CCC-GitHub}.
+For reproducibility, the experiment index file (below) records the Python version, platform string, and a git commit hash.%
+
+\section{Instance family and fixed parameters}
+\label{sec:exp-instance-family}
+All reported experiments in this thesis use the materialized run set
+\codefile{runs/task2_hscan_n128/} (experiment id \texttt{task2\_hscan\_n128}).
+The global index file \codefile{runs/task2_hscan_n128/INDEX.json} records the complete configuration; the high-level fixed parameters are:
+\begin{itemize}
+  \item \textbf{LWE parameters:} $n=128$, $q=1024$, and $\sigma=3.2$.
+  \item \textbf{Secrets:} sparse \emph{binary} secrets with known Hamming weight $h\in\{12,13,14,15\}$ and 10 secret seeds per $(h,\text{group})$.
+  \item \textbf{Sampling budget:} \texttt{CNC\_MAX\_SAMPLES}=50\,000 per group materialization (pilot setting).
+  \item \textbf{Pipeline knobs (as recorded in \codefile{INDEX.json}):} \texttt{M\_param}=67 and the reduction/stacking configuration
+        (\texttt{BKZ\_BLOCK\_SIZE}=30, \texttt{BKZ\_BLOCK\_SIZE2}=40, \codefile{LLL_PENALTY}=10, and thresholds \texttt{0.783, 0.783001, 0.7831}).
+\end{itemize}
+Table~\ref{tab:exp-fixed-params} summarizes the fixed configuration for the main experiment set.
+
+\begin{table}[t]
+\centering
+\caption[Fixed parameters and split definition]{Fixed parameters and split definition for the main experiment \texttt{task2\_hscan\_n128} (from \codefile{INDEX.json}).}
+\label{tab:exp-fixed-params}
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+\toprule
+\textbf{Field} & \textbf{Value} \\
+\midrule
+Experiment id & \texttt{task2\_hscan\_n128} \\
+Parameter file & \codefile{atk_params_custom_128_hw15.json} \\
+Grid & $n=128$, $h\in\{12,13,14,15\}$ \\
+Fixed params & $q=1024$, $\sigma=3.2$, \texttt{M\_param}=67, \texttt{max\_samples}=50\,000, secret=\texttt{binary} \\
+Base matrix & \codefile{orig_A.npy} has shape $(256,128)$ (stored per group; path recorded in \codefile{INDEX.json}) \\
+Groups / split & 5 groups; train $\{0,1,2\}$, val $\{3\}$, test $\{4\}$; 10 secret seeds per group \\
+Reduction knobs & \texttt{BKZ\_BLOCK\_SIZE}=30, \texttt{BKZ\_BLOCK\_SIZE2}=40, \texttt{LLL\_PENALTY}=10, thresholds \texttt{0.783, 0.783001, 0.7831} \\
+Repro stamp & git commit + dirty flag + Python version + platform string (stored in \codefile{INDEX.json}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Group construction and leakage-safe split.}
+We materialize 5 groups ($g\in\{0,\dots,4\}$). Each group corresponds to a fixed reduced matrix $A^{\mathrm{red}}$ (stored as \codefile{train_A.npy})
+produced by the preprocessing pipeline; within a group, multiple secrets (and hence multiple $b$ vectors) share this same reduced matrix.
+To avoid leakage, we split by \texttt{instance\_group\_id} defined as the content hash \texttt{md5}(\codefile{train_A.npy}).
+For the main experiment, \codefile{INDEX.json} defines the split: train groups $\{0,1,2\}$, validation group $\{3\}$, test group $\{4\}$.%
+
+\section{Workflow and produced artifacts (Step C--F)}
+\label{sec:exp-workflow}
+We follow a staged pipeline whose outputs are cached on disk. This enables fast iteration and guarantees that later stages
+(training and evaluation) run on fixed, versioned inputs.
+At a high level, the overall workflow can be viewed as Steps~A--F:
+\emph{(A)} define the experiment grid and freeze base-matrix inputs, \emph{(B)} record the full configuration (seeds, reduction knobs, and group split),
+\emph{(C)} materialize reduced instances, \emph{(D)} export \textproc{TrainChill} datasets, \emph{(E)} train chill models, and \emph{(F)} evaluate CCC
+and the C+C baseline on held-out groups.
+In practice, Steps~A--B are administrative and are captured by \codefile{INDEX.json}/\codefile{manifest.json}, while Steps~C--F produce the cached artifacts
+used in the thesis tables.%
+
+\paragraph{Directory layout (\codefile{runs/<exp_id>/}).}
+The experiment directory is self-contained and is the only input for all tables in this thesis:
+\begin{verbatim}
+runs/task2_hscan_n128/
+  INDEX.json
+  TRAINCHILL_INDEX.jsonl
+  TRAINCHILL_INDEX_vc55.jsonl
+  lr_models/  hgb_models/    (per-(n,h) joblib models)
+  n128q1024_h{12,13,14,15}/
+    group{0..4}/
+      manifest.json  train_A.npy  test_A.npy  varcut.json
+      binary_secrets_h{h}_{h}/     (secrets + b-vectors)
+      trainchill/  trainchill_vc55/ (exported TrainChill datasets)
+  ccc_stepF/         (CCC test-group runs + summaries)
+  ccc_baseline_cc/   (Cool & Cruel baseline runs + summaries)
+\end{verbatim}
+
+\paragraph{Step C: materialize reduced instances.}
+Step~C runs the preprocessing/reduction pipeline and writes a materialized instance set on disk (script: \codefile{run_groups_experiment.py}) under the layout
+\codefile{runs/<exp_id>/n<n>q<q>_h<h>/group<g>/}.
+Each group directory contains:
+\codefile{orig_A.npy}, \codefile{train_A.npy}, \codefile{test_A.npy}, \codefile{varcut.json}, and \codefile{manifest.json}.
+Per-secret artifacts are stored under \codefile{binary_secrets_h<h>_<h>/} and include
+\codefile{secret_<h>_<seed>.npy} and \codefile{train_b_<h>_<seed>.npy}.%
+
+\paragraph{Step D: TrainChill export (materialized runs).}
+Step~D exports per-chill-column feature/label pairs from these materialized artifacts (script: \codefile{run_stepD_export_trainchill.py}).
+It loads \codefile{train_A.npy}, \codefile{train_b_<h>_<seed>.npy}, \codefile{secret_<h>_<seed>.npy}, and \codefile{varcut.json}
+and writes per-seed datasets \codefile{trainchill_*.npz}+\codefile{trainchill_*.json} (typically under \codefile{group<g>/trainchill/}).
+It also writes a global listing \codefile{TRAINCHILL_INDEX.jsonl} (and tag-specific variants such as \codefile{TRAINCHILL_INDEX_vc55.jsonl})
+that stamp \texttt{feature\_version}, \texttt{f4\_mode}, \texttt{dataset.features}, and \texttt{instance\_group\_id\_source}.%
+
+\paragraph{Step E: Train chill models (leakage-safe).}
+We train two model families per $(n,h)$:
+(i) a logistic-regression baseline (\codefile{run_stepE_train_lr_split.py}) and
+(ii) an HGB upgrade (\codefile{run_stepE_train_hgb_split.py}).
+Both scripts split by groups according to \codefile{INDEX.json} and hard-fail if \texttt{instance\_group\_id} overlaps across splits.
+Model artifacts are written under \codefile{runs/<exp_id>/lr_models/} and \codefile{runs/<exp_id>/hgb_models/}, alongside split metrics
+(log-loss, AUC, ECE, and recall@$b_{\text{chill}}$).%
+
+\paragraph{Step F: CCC evaluation on test groups (thesis tables).}
+The evaluation runner \codefile{run_stepF_ccc_test_groups.py} reads \codefile{INDEX.json} and executes CCC only on test groups, producing:
+per-seed \codefile{ccc_run.json} and aggregated \codefile{ccc_sweep_summary.json}/\codefile{ccc_sweep_summary.csv} under \codefile{runs/<exp_id>/ccc_stepF/}.
+We sweep stage-2 policies (\texttt{lr,hgb,shuffle,random,slope,empty}) and stage-3 modes (\texttt{off,cool\_rank\_red}).
+For baseline comparison, we also run the original two-zone C+C pipeline via \codefile{run_cc_baseline_sweep.py} and store summaries under
+\codefile{runs/<exp_id>/ccc_baseline_cc/}.%
+
+\section{Recorded artifacts (provenance)}
+\label{sec:exp-artifacts}
+To keep results auditable and reproducible, we treat the experiment directory \codefile{runs/<exp_id>/} as the \emph{single source of truth}.
+The key artifacts a reader can inspect are:
+\begin{table}[t]
+\centering
+\caption{Minimal set of artifacts used to reproduce and audit the experiments (all paths relative to \codefile{runs/<exp_id>/}).}
+\label{tab:exp-artifacts}
+\begin{tabularx}{\textwidth}{@{}lY@{}}
+\toprule
+\textbf{Artifact} & \textbf{Purpose / what it records} \\
+\midrule
+\codefile{INDEX.json} & Master configuration: fixed parameters, group split, code version stamp, and the list of materialized $(n,h,g)$ items. \\
+\codefile{n128q1024_h*/group*/manifest.json} & Per-group materialization summary (paths, seeds, shapes, reduction knobs, and VarCut metadata). \\
+\codefile{n128q1024_h*/group*/varcut.json} & Zoning metadata ($I_{\text{cruel}},I_{\text{chill}},I_{\text{cool}}$) and the per-instance thresholds used by VarCut. \\
+\codefile{TRAINCHILL_INDEX*.jsonl} & List of exported TrainChill instances with \texttt{instance\_group\_id} and paths to \codefile{trainchill_*.npz}/\codefile{trainchill_*.json}. \\
+\codefile{lr_models/}, \codefile{hgb_models/} & Trained chill models (joblib) stamped with the feature specification and the TrainChill index used. \\
+\codefile{ccc_stepF/*/ccc_run.json} & Per-seed CCC runs with runtime breakdown and stage-level metrics. \\
+\codefile{ccc_stepF/*/ccc_sweep_summary.csv} & Aggregated CCC results per configuration (used for thesis tables). \\
+\codefile{ccc_baseline_cc/*/cc_sweep_summary.csv} & Aggregated two-zone C+C baseline results per configuration. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Quality-control checks}
+\label{sec:exp-qc}
+Before running long sweeps, we run cheap, targeted checks to catch silent mismatches early:
+\begin{itemize}
+  \item \textbf{Grid completeness (Step C).} Verify that the materialized directory tree matches the planned grid in \codefile{INDEX.json}
+        and that all expected $(n,h,g)$ items are present (\codefile{check_stepC_completeness.py}).
+  \item \textbf{True-secret score sanity (Step C).} Randomly sample materialized items and confirm that the true secret yields a centered error
+        with $\mathrm{sd}(e)$ on the order of $\sigma$ and consistent with the verifier threshold (\codefile{check_stepC_true_secret_score.py}).
+  \item \textbf{Structural invariants (Step C).} Sanity-check VarCut metadata and other cached invariants used downstream
+        (\codefile{check_stepC_invariants.py}).
+  \item \textbf{Export invariants (Step D).} Verify consistent feature stamping and indexing (feature version, \texttt{md5}(\codefile{train_A.npy}) group-id,
+        and the correspondence between \texttt{Ichill} and exported row order) (\codefile{check_stepD_invariants.py}).
+  \item \textbf{Evaluation sanity + path guards (Step F).} Run a single-item preflight and then scan produced runs to ensure inputs come only from
+        \codefile{runs/<exp_id>/} (not \codefile{store/} or cache dirs), and that \codefile{train_A.npy} hashes match between instances, candidates, and models
+        (\codefile{check_stepF_preflight.py}, \codefile{check_stepF_runs_sanity.py}).%
+\end{itemize}
+
+\chapter{Results and Comparison with Cool \& Cruel}
+\label{chap:results}
+This chapter summarizes the main empirical results of the CCC pipeline and compares it to the original two-zone
+C+C baseline. We focus on thesis-clean, leakage-safe evaluation: all reported attack results are obtained on held-out
+groups as defined by \codefile{INDEX.json} (Chapter~\ref{chap:experiments}).
+
+\section{Evaluation protocol}
+\label{sec:results-protocol}
+\paragraph{Experiment and split.}
+Unless stated otherwise, we report results from experiment \codefile{task2_hscan_n128} with $n=128$, $q=1024$, $\sigma=3.2$ and binary secrets.
+The grid uses $h\in\{12,13,14,15\}$ with 10 secret seeds per group. We materialize 5 groups ($g\in\{0,\dots,4\}$) and split by group-id
+(\texttt{instance\_group\_id} = \texttt{md5}(\codefile{train_A.npy})) into train groups $\{0,1,2\}$, validation group $\{3\}$, and test group $\{4\}$.
+All attack tables in this chapter use only the test group ($g=4$) and all 10 seeds for each reported $h$; in the main Step-F comparison we focus on
+$h\in\{13,14,15\}$ (we keep $h=12$ as a lightweight sanity-check regime).
+
+\paragraph{Timing definitions.}
+We distinguish two timing views:
+\begin{itemize}
+  \item \textbf{Recovery-only time (Step F).} Attack runtime given materialized instance files under \codefile{runs/<exp_id>/} and a trained chill model.
+        This excludes preprocessing/reduction (Step~C) and model training (Step~E). For CCC, we include the measured Stage-1 candidate export time
+        when it is recorded in \codefile{ccc_run.json}.
+  \item \textbf{From-scratch time (Steps C+E+F).} End-to-end time including preprocessing/reduction and model training. We treat this as a separate
+        offline cost and report it later when discussing total cost and reproducibility.
+\end{itemize}
+
+\section{Primary metrics}
+\label{sec:results-metrics}
+\paragraph{Attack-level success.}
+We report success and exact recovery rates over seeds. An instance is \emph{successful} if the final verified candidate achieves
+$\mathrm{sd}(e) < 2\sigma$ under the repository scorer, where $e = \langle A s - b\rangle_q$ is the centered error vector.
+Exact recovery means the recovered bit-vector matches the true secret exactly.
+In our reported pilot runs, we observed no verified false positives: every successful run corresponded to exact recovery (so the success rate equals the exact-recovery rate).
+
+\paragraph{Zone-wise accuracy.}
+For CCC, we also report bitwise accuracy within each VarCut zone. For a zone index set $I\subseteq\{0,\dots,n-1\}$ and binary bit-vectors
+$s,\hat{s}\in\{0,1\}^n$, define the zone Hamming distance
+\[
+  \mathrm{Ham}_I(s,\hat{s}) \;=\; \bigl|\{j\in I : s_j \neq \hat{s}_j\}\bigr|
+\]
+and the corresponding zone accuracy
+\[
+  \mathrm{Acc}_I(s,\hat{s}) \;=\; 1 - \frac{\mathrm{Ham}_I(s,\hat{s})}{|I|}.
+\]
+These are the quantities reported as \texttt{cruel/chill/cool acc} in \codefile{ccc_run.json} summaries.
+\emph{Caveat:} the baseline C+C runner currently reports only a two-zone split (brute-force prefix vs its complement); therefore its ``cool accuracy''
+in our tables corresponds to ``noncruel'' (not strictly $I_{\text{cool}}$), and the baseline has no separate chill accuracy.
+
+\paragraph{Stage-level diagnostics (why a run succeeds or fails).}
+To avoid conflating the bottlenecks of different stages, we additionally report:
+\begin{itemize}
+  \item \textbf{Stage 1 quality:} $p(\text{true cruel}\in\text{topB})$, the fraction of seeds for which the exported Stage~1 candidate pool
+        contains the \emph{exact} true cruel pattern on $I_{\text{cruel}}$.
+  \item \textbf{Stage 2 quality:} recall@$b_{\text{chill}}$ and hit@$b_{\text{chill}}$ on the chill zone, where $b_{\text{chill}}$ is the
+        Stage~2 budget (number of chill indices selected). For a single seed, let $P$ be the set of the $b_{\text{chill}}$ selected indices and
+        let $T=\{j\in I_{\text{chill}}: s_j=1\}$ be the true chill support. We define
+        \[
+          \mathrm{recall}@b_{\text{chill}} = \frac{|P\cap T|}{|T|},\qquad
+          \mathrm{hit}@b_{\text{chill}} = \frac{|P\cap T|}{b_{\text{chill}}}.
+        \]
+        The tables report means over seeds (undefined when $|T|=0$ or when Stage~2 is disabled).
+\end{itemize}
+
+\paragraph{Chill signal vs.\ end-to-end bottleneck (how to read LR/HGB).}
+Even when end-to-end success is unchanged, Stage~2 can still provide \emph{measurable} ranking signal:
+under a random selection baseline, the expected hit-rate is $\mathbb{E}[\mathrm{hit}@b_{\text{chill}}]=|T|/|I_{\text{chill}}|$.
+In our pilot, the reported hit/recall values are substantially above this baseline, indicating that both LR and HGB are not random.
+However, on these settings the chill band is narrow and contains only a small fraction of the true ones, so the overall success rate is largely
+governed by Stage~1 candidate quality (whether the true cruel pattern appears in top-$B$). Thus, improvements in hit/recall can reduce wasted
+completion/verification work without necessarily increasing success until Stage~1 (or the chill load) becomes the limiting factor.
+
+\section{Main comparison tables ($h\in\{13,14,15\}$)}
+\label{sec:results-main-table}
+We start with $h=13$ as a template for the main comparison. For the fairest comparison, CCC Stage~1 is configured to match the baseline search space:
+we enumerate a small band of weights $b_{\text{cruel}}\in\{4,5,6\}$ on a fixed brute-force dimension of 55 indices (and use the same $q_{\text{small}}=10$
+scoring convention and row subsample size) before running completion. We compare:
+(i) the C+C baseline with its default linear completion (\texttt{baseline\_cc\_linear}) and with greedy completion as a fairness check (\texttt{baseline\_cc\_greedy}), (ii) a ``no-Chill'' ablation where Stage~2 is disabled and completion runs over $(I_{\text{chill}}\cup I_{\text{cool}})$,
+(iii) CCC with a logistic-regression chill model, and (iv) CCC with an HGB chill model.
+
+\paragraph{How to read the table rows.}
+Tables~\ref{tab:stepf-h13-g4}, \ref{tab:stepf-h14-g4}, and \ref{tab:stepf-h15-g4} report Step-F recovery results on the held-out test group ($g=4$).
+These pilot estimates are means over 10 seeds per $h$ on a single held-out group and should be treated as indicative rather than definitive.
+The Time (s) columns report the mean wall time over successful seeds and over unsuccessful seeds (typically reaching the configured timeout).
+For the baseline rows, ``cool acc'' corresponds to the baseline's ``noncruel'' region (its brute-force complement), and the baseline does not report a separate
+chill accuracy (see \S\ref{sec:results-metrics}). The \texttt{cool\_rank\_red} row is the CCC ``no-Chill'' ablation (\texttt{stage2\_policy=empty}),
+so Stage~3 completes over $(I_{\text{chill}}\cup I_{\text{cool}})$.
+
+\paragraph{Baseline completion backend (fairness note).}
+The original C+C implementation supports multiple completion backends; in particular, it includes both a linear rule and a greedy rule for completing
+the non-brute-forced coordinates. The released code defaults to the linear backend, which can understate the baseline on our pilot instances; we therefore
+report both (\texttt{baseline\_cc\_linear} and the stronger \texttt{baseline\_cc\_greedy}).
+Empirically, switching the baseline from linear to greedy completion largely closes the gap to the ``no-Chill'' CCC ablation (Stage~2 disabled), indicating
+that on these pilot settings the remaining end-to-end differences are not explained purely by the completion backend once this choice is matched.
+
+\input{materials/stepF_tables/stepF_table_h13_g4.tex}
+\input{materials/stepF_tables/stepF_table_h14_g4.tex}
+\input{materials/stepF_tables/stepF_table_h15_g4.tex}
+\FloatBarrier % keep the main comparison tables from drifting past this point
+
+\paragraph{Pilot takeaways ($h\in\{13,14,15\}$).}
+First, the baseline completion choice matters: the default \codefile{baseline_cc_linear} can substantially understate the baseline relative to
+\codefile{baseline_cc_greedy}. Second, on this pilot the end-to-end success of CCC variants (\codefile{cool_rank_red}, \codefile{ccc_lr}, \codefile{ccc_hgb})
+is identical under matched Stage~1 search, consistent with Stage~1 being the limiting factor. Finally, LR vs.\ HGB differences appear primarily in the
+Stage~2 diagnostics (hit/recall) and chill-zone accuracy, rather than in success.
+
+\section{Case-study diagnostics (VarCut + representative seeds)}
+\label{sec:results-varcut-case}
+VarCut depends only on the reduced matrix $A^{\mathrm{red}}$ (stored as \codefile{train_A.npy}), hence within a fixed group its variance profile and
+zone boundaries are essentially independent of the secret and of $h$. Fig.~\ref{fig:varcut-profile-g4} shows the VarCut variance diagram
+for the held-out test group ($g=4$), which defines $(I_{\text{cruel}}, I_{\text{chill}}, I_{\text{cool}})$ for all test runs in this chapter.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{materials/varcut_profile_task2_hscan_g4.png}
+\caption[VarCut variance profile (g=4)]{VarCut variance profile for the held-out test group ($g=4$) in \texttt{task2\_hscan\_n128}. The plot shows the normalized per-column
+standard deviation $v_j$ (raw and smoothed) and the resulting three-zone partition.}
+\label{fig:varcut-profile-g4}
+\end{figure}
+\FloatBarrier % keep the VarCut profile near its case-study section
+
+\paragraph{Representative successes and failures ($h=15$, group $g=4$).}
+To make the stage-level metrics concrete, we summarize three representative seeds under the main CCC configuration (LR model, Stage~3 enabled).
+On this group we have $|I_{\text{cruel}}|=55$, $|I_{\text{chill}}|=10$, $|I_{\text{cool}}|=63$ (from \codefile{varcut.json}).
+
+\begin{itemize}
+  \item \textbf{Seed 2 (success).} The true cruel weight is $w_{\text{cruel}}=6$, which lies in the enumerated band $b_{\text{cruel}}\in\{4,5,6\}$,
+        so the truth is enumerable. Stage~1 ranks the exact cruel pattern at rank~1 (\texttt{true\_cruel\_rank\_in\_topB=1}).
+        Stage~2 uses $b_{\text{chill}}=1$ and achieves hit@$b_{\text{chill}}=1.0$ (recall@$b_{\text{chill}}=0.5$ because there are two true chill ones).
+        Stage~3 then completes and verifies with $\mathrm{sd}(e)=3.01<2\sigma$, yielding exact recovery.
+  \item \textbf{Seed 0 (failure: truth not enumerable in the chosen weight band).}
+        Here $w_{\text{cruel}}=7$, which is \emph{outside} $b_{\text{cruel}}\in\{4,5,6\}$. Consequently \texttt{truth\_enumerable\_in\_b\_list=false}
+        and Stage~1 cannot generate the exact cruel pattern, regardless of scoring. The best cruel candidate is a near-miss
+        (best cruel Hamming over top-$B$ is 5 on $I_{\text{cruel}}$), and all completed candidates fail verification.
+  \item \textbf{Seed 5 (failure: truth enumerable but not ranked into top-$B$).}
+        Here $w_{\text{cruel}}=5$ is enumerable, but the exact cruel pattern never appears in the exported top-$B$ list
+        (\codefile{true_cruel_rank_in_topB} is null). This illustrates a separability/ranking failure of Stage~1: even within the correct weight layer,
+        the score fails to retain the truth among the top candidates, and downstream stages cannot compensate.
+\end{itemize}
+
+\section{Ablations and stage-level diagnostics}
+\label{sec:results-ablations}
+We report three small ablations that help interpret the main tables and isolate where improvements (or failures) originate.
+
+\paragraph{Stage-1 ceiling: enumerable vs.\ ranked-in-topB.}
+Stage~1 cannot succeed if the true cruel weight $w_{\text{cruel}}=\|s[I_{\text{cruel}}]\|_0$ lies outside the enumerated band $b_{\text{cruel}}\in\{4,5,6\}$.
+Even when the truth is enumerable, it may still fail to appear among the top-$B$ candidates if the score has weak separation.
+Table~\ref{tab:stage1-ceiling-g4} summarizes these two ceilings on the held-out group.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Stage~1 ceiling diagnostics on the held-out test group ($g=4$) for the matched Stage~1 search space ($b_{\text{cruel}}\in\{4,5,6\}$, $d=55$, $B=256$).}
+\label{tab:stage1-ceiling-g4}
+\begin{tabular}{rrrr}
+\toprule
+$h$ & $p(\text{truth enumerable})$ & $p(\text{true cruel}\in\text{topB})$ & success (no-Chill) \\
+\midrule
+13 & 0.7 & 0.7 & 0.7 \\
+14 & 0.6 & 0.6 & 0.6 \\
+15 & 0.4 & 0.3 & 0.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\FloatBarrier % keep ablation tables within the ablation section
+
+\paragraph{Stage-2 model comparison (LR vs.\ HGB).}
+Table~\ref{tab:stage2-lr-vs-hgb-g4} compares the two chill models using the Stage~2 diagnostics.
+Because Stage~3 does not modify $I_{\text{chill}}$ when Stage~2 is enabled, the reported chill accuracy reflects Stage~2 correctness on $I_{\text{chill}}$.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Stage~2 diagnostics on the held-out test group ($g=4$) for LR vs.\ HGB (means over 10 seeds).}
+\label{tab:stage2-lr-vs-hgb-g4}
+\begin{tabular}{lrrrr}
+\toprule
+$h$ & model & recall@$b_{\text{chill}}$ & hit@$b_{\text{chill}}$ & chill acc \\
+\midrule
+13 & LR  & 0.611 & 0.778 & 0.930 \\
+13 & HGB & 0.611 & 0.778 & 0.940 \\
+14 & LR  & 0.467 & 0.600 & 0.890 \\
+14 & HGB & 0.567 & 0.800 & 0.920 \\
+15 & LR  & 0.481 & 0.667 & 0.830 \\
+15 & HGB & 0.333 & 0.389 & 0.800 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Stage-3 necessity (off vs.\ on).}
+Across all tested $h\in\{13,14,15\}$, disabling Stage~3 (\codefile{stage3=off}) yields zero exact recovery.
+CCC then returns only a partial candidate without completion and verification.
+This confirms that Stage~3 is essential for turning Stage~1/2 hypotheses into full secret recovery under the verifier.
+
+\paragraph{Completion-backend ablation (critical for fair comparison).}
+To isolate the effect of completion (as distinct from Stage~2 learning), we run an ablation where Stage~2 is disabled
+(\codefile{stage2_policy=empty}) and we reuse the \emph{same} exported Stage~1 candidate set while switching only the Stage~3 completion backend:
+\texttt{cool\_rank\_red} vs \texttt{cc\_linear\_qsmall} vs \texttt{cc\_greedy\_qsmall}.
+This directly tests whether CCC's completion heuristic is more reliable than a C+C-style completion rule when the cruel candidate pool is held fixed.
+Empirically, \codefile{cc_greedy_qsmall} matches \codefile{cool_rank_red} in success on these pilots while being consistently faster, whereas
+\texttt{cc\_linear\_qsmall} is substantially slower and less reliable at higher $h$.
+Table~\ref{tab:completion-backend-ablation-g4} summarizes this completion-only comparison.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Completion-backend ablation with Stage~2 disabled (\texttt{stage2\_policy=empty}) on the held-out test group ($g=4$). The completion backend is the only changed component; Stage~1 candidates are reused. Times are average wall time per seed for completion+verification (Stage~1 export excluded).}
+\label{tab:completion-backend-ablation-g4}
+\begin{tabular}{lccc}
+\toprule
+backend & $h=13$ (succ / s) & $h=14$ (succ / s) & $h=15$ (succ / s) \\
+\midrule
+\texttt{cool\_rank\_red}    & 0.7 / 5.5 & 0.6 / 7.1 & 0.3 / 12.3 \\
+\texttt{cc\_greedy\_qsmall} & 0.7 / 2.9 & 0.6 / 4.0 & 0.3 / 6.8 \\
+\texttt{cc\_linear\_qsmall} & 0.4 / 30.7 & 0.4 / 30.4 & 0.0 / 50.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusions from results}
+\label{sec:results-conclusions}
+On the held-out test group and the matched Stage~1 search space, we draw the following conclusions:
+\begin{itemize}
+  \item \textbf{Baseline fairness requires matching the completion backend.} The released baseline defaults to linear completion; reporting
+        \texttt{baseline\_cc\_greedy} is necessary to avoid understating the baseline on our pilot instances.
+  \item \textbf{Stage~1 is the dominant bottleneck under the matched search space.} The measured $p(\text{true cruel}\in\text{topB})$ closely tracks
+        the achievable success ceiling; failures arise either because the truth is not enumerable in the chosen weight band or because it is not
+        ranked into top-$B$.
+  \item \textbf{Stage~2 has measurable signal but does not change success on this pilot.} LR/HGB achieve hit/recall well above the random baseline,
+        yet the overall success rate is unchanged because the chill load is small and Stage~1 limits the pipeline.
+  \item \textbf{Completion choice affects runtime more than success once Stage~1 candidates are fixed.} In the completion-backend ablation,
+        \codefile{cc_greedy_qsmall} is consistently faster than \codefile{cool_rank_red} at the same success rate, while
+        \texttt{cc\_linear\_qsmall} is slower and less reliable at higher $h$.
+\end{itemize}
+\FloatBarrier % flush remaining Chapter 6 floats before Chapter 7
+
+
+
+\chapter{Complexity and Cost Comparison}
+\label{chap:complexity}
+
+This chapter provides an implementation-aligned cost model for CCC and compares it to the original two-zone C+C baseline.
+We explicitly separate \emph{offline} costs (Steps C/E; amortized per reduced-$A$ group) from \emph{recovery-only} costs (Step F; measured per seed),
+following the timing definitions in Section~\ref{sec:results-protocol}.
+
+\section{Notation}
+\label{sec:complexity-notation}
+Let $(I_{\text{cruel}},I_{\text{chill}},I_{\text{cool}})$ be the VarCut partition with sizes
+$n_{\text{cruel}}=|I_{\text{cruel}}|$, $n_{\text{chill}}=|I_{\text{chill}}|$, $n_{\text{cool}}=|I_{\text{cool}}|$ and
+$n_{\text{cruel}}+n_{\text{chill}}+n_{\text{cool}}=n$.
+Let $h=\|s\|_0$ be the (known) sparse secret weight. Stage~1 enumerates a small weight band
+$k\in[k_{\min},k_{\max}]$ (or an explicit list) on a brute-force dimension $d\le n_{\text{cruel}}$ (the \codefile{cruel_dim} cap),
+and retains the best $B$ candidates (top-$B$). Let $m_{\text{red}}$ be the number of rows of $A^{\mathrm{red}}$ (i.e., the reduced-residual length).
+Stage~2 assigns $b_{\text{chill}}$ ones in $I_{\text{chill}}$ (its budget) using either top-$k$ selection (one hypothesis) or a fixed-weight beam with width $W$
+over a pool of size $P$, producing up to $K$ chill hypotheses per cruel candidate (the inner-loop cap in Algorithm~\ref{alg:ccc-attack}).
+Let $b_{\text{add}}$ be the Stage~3 completion budget (the number of indices selected from the completion pool), and let $b_{\text{cap}}$ be an acceptance cap used by greedy completion backends.
+Let $d_{\text{feat}}$ be the chill feature dimension used by $\Theta$ (in our v1 map: $d_{\text{feat}}=14$ without F4 and $d_{\text{feat}}=19$ with \codefile{std_delta}; Chapter~\ref{chap:chill-model}).
+Stage~3 completes the remaining coordinates (primarily in $I_{\text{cool}}$) and verifies candidates on the original instance.
+The noise parameter $\sigma$ appears only in the verification threshold (e.g., $\mathrm{sd}(e)<2\sigma$), and does not change the combinatorial scaling.
+In our code, the caps $B$ and $K$ correspond to \codefile{B_out} (and \codefile{B_use}) and \codefile{chill_topL}, respectively.
+For the C+C baseline, the top-list cap $K_{\text{base}}$ corresponds to \codefile{keep_n_tops}.
+We use $m_{\text{bf}}$ for the number of reduced rows used by the Stage~1 score (when row subsampling is enabled), and $q_{\text{small}}$ for the small modulus used
+in the C+C-style wraparound statistic. Depending on the selected Stage~1 score mode, the score is computed either on centered residues modulo $q$
+(``small is good'') or on uncentered residues modulo $q_{\text{small}}$ (``large is good''); the latter matches the C+C convention.
+For completion backends that also use a subsampled score (e.g., \codefile{cc_greedy_qsmall}), we denote by $m_{\text{cc}}$ the corresponding row subsample size.
+
+\section{CCC stage costs}
+\paragraph{Step C (preprocessing and reduction; offline, amortized).}
+The reduction/stacking step producing $(A^{\mathrm{red}},b^{\mathrm{red}})$ has heuristic BKZ-type cost $T_{\text{BKZ}}(\beta)$.
+This cost is paid once per group (per fixed reduced-$A$), and is amortized across all secret seeds and $h$ values that reuse the same group
+(Chapter~\ref{chap:experiments}).
+
+\paragraph{Step E (training the chill model; offline, amortized).}
+Training LR or HGB on exported TrainChill samples is polynomial in the number of exported chill columns and the feature dimension, and is also amortized
+per $(n,h)$ across groups. In our experiments, Step~E is an offline preprocessing step and is not included in recovery-only times.
+
+\paragraph{Stage 1 (Cruel: HW-constrained enumeration + scoring).}
+CCC enumerates only supports of weight $k\in[k_{\min},k_{\max}]$ on a chosen $d$-dimensional subset of $I_{\text{cruel}}$, giving
+\[
+N_{\text{cruel}}
+\;=\;
+\sum_{k=k_{\min}}^{k_{\max}} \binom{d}{k},
+\]
+rather than $2^d$ or $2^{n_{\text{cruel}}}$.
+Each enumerated support requires one fast \textproc{ScoreCruel} evaluation on a reduced residual.
+In our implementation, \textproc{ScoreCruel} is a std-based statistic computed either on centered residues modulo $q$ (``centered-min'') or on uncentered residues
+modulo $q_{\text{small}}$ (``uncentered-max'', C+C-style). For the matched baseline comparisons in Chapter~\ref{chap:results}, we use the uncentered-max convention
+with $q_{\text{small}}=10$ and (optionally) a deterministic row subsample of size $m_{\text{bf}}$ for speed.
+At a coarse level, the work scales as
+\[
+T_{\text{stage1}} \approx N_{\text{cruel}}\cdot C_{\text{score}}(m_{\text{bf}},d),
+\]
+with $C_{\text{score}}$ dominated by batched reductions/matmuls over $m_{\text{bf}}$ rows.
+In particular, in the matched-comparison pipeline used for the thesis tables, Stage~1 candidates are generated by a torch brute-force exporter
+(\codefile{export_cruel_candidates_bf.py}) that scores each candidate by a dense matmul against a row-subsampled reduced matrix ($m_{\text{bf}}$ rows, $d$ columns).
+Thus the arithmetic cost per scored candidate is effectively $\Theta(m_{\text{bf}}\cdot d)$ (plus a small $\Theta(k)$ scatter/assembly overhead), and the Hamming weight
+primarily enters through the enumeration count $N_{\text{cruel}}$ rather than through $C_{\text{score}}$.
+
+\paragraph{Stage 2 (Chill: features + prediction + fixed-weight search).}
+Given a cruel candidate, we form the centered reduced residual $y=\langle b^{\mathrm{red}}-A^{\mathrm{red}}x\rangle_q$ and compute features for all
+$j\in I_{\text{chill}}$, then predict probabilities $p_j$.
+In our feature map (Chapter~\ref{chap:chill-model}), extraction is $O(m_{\text{red}})$ per chill column (F1--F3, and optionally the std-$\Delta$ flip probes in F4),
+so predicting all marginals costs
+\[
+T_{\text{pred}} \approx O(m_{\text{red}}\cdot n_{\text{chill}} \;+\; n_{\text{chill}}\cdot C_{\text{model}}),
+\]
+where $C_{\text{model}}$ is $O(d_{\text{feat}})$ for logistic regression and a small per-tree traversal cost for HGB; the $m_{\text{red}}\cdot n_{\text{chill}}$
+term corresponds to feature extraction (notably the \codefile{std_delta} F4 requires residual/column operations per $j$).
+Selecting a size-$b_{\text{chill}}$ hypothesis is $O(n_{\text{chill}}\log n_{\text{chill}})$ for top-$k$ (or linear-time selection).
+Our fixed-weight subset beam of width $W$ over a pool of size $P$ adds
+\[
+T_{\text{beam}} \approx O(b_{\text{chill}}\cdot W\cdot P),
+\]
+where each step uses only cheap log-probability updates (no expensive scorer); trying a small band of $k$ values around $b_{\text{chill}}$ (and $k=0$) multiplies
+this by a small constant factor. We propagate only the first $K$ chill hypotheses to completion+verification.
+
+\paragraph{Stage 3 (Cool: completion + verification).}
+The remaining bits are recovered by a polynomial-time completion backend, followed by verification on the original instance.
+In our default backend (\codefile{cool_rank_red}), completion is a one-step (non-greedy) reduced-space ranking:
+it scores each candidate completion column independently using the reduced residual std and selects the best $b_{\text{add}}$ indices, then verifies
+via the repository scorer on $(A,b)$.
+Verification is essentially one matrix--vector product on the original instance (plus centering/mod and an std computation), hence linear in the number of original rows.
+The completion-backend ablation in Table~\ref{tab:completion-backend-ablation-g4} shows that, once the Stage~1 candidate set is fixed, the completion choice
+mostly affects constants (runtime) rather than the exponential scaling of Stage~1.
+
+\paragraph{Stage 3 variants: completion backends (cost comparison).}
+Let $J$ be the completion pool with $n_{\text{pool}}=|J|$, and let $m_{\text{red}}$ be the number of reduced rows used for completion (typically all rows of
+$A^{\mathrm{red}}$). For backends that subsample rows, let $m_{\text{cc}}$ denote that row budget (notation from Section~\ref{sec:complexity-notation}).
+\begin{itemize}
+  \item \textbf{\codefile{cool_rank_red} (one-step reduced ranking).} We compute $u_j=\operatorname{sd}(\langle r-\langle A^{\mathrm{red}}_{:,j}\rangle_q\rangle_q)$
+        for all $j\in J$ and select the $b_{\text{add}}$ smallest values. This costs
+        \[
+          T_{\text{cool\_rank\_red}} \;=\; O(m_{\text{red}}\cdot n_{\text{pool}} \;+\; n_{\text{pool}}\log n_{\text{pool}}),
+        \]
+        where the first term is scoring and the second term is selection/sorting.
+  \item \textbf{\codefile{cc_greedy_qsmall} (C+C-style greedy on a small modulus).} We evaluate candidates using the uncentered wraparound score
+        $\operatorname{sd}((A's-b')\bmod q_{\text{small}})$ on a deterministic row subset of size $m_{\text{cc}}$.
+        In the worst case we scan all $j\in J$, so
+        \[
+          T_{\text{cc\_greedy\_qsmall}} \;=\; O(m_{\text{cc}}\cdot n_{\text{pool}}),
+        \]
+        up to an additional $O(m_{\text{cc}}\cdot \|s_{\text{base}}\|_0)$ term for forming the initial residual. In practice the greedy loop can stop early
+        once it has accepted $b_{\text{cap}}$ indices.
+\end{itemize}
+Empirically (Table~\ref{tab:completion-backend-ablation-g4}), \codefile{cc_greedy_qsmall} is faster on our pilots largely because it uses a smaller row budget
+($m_{\text{cc}}\ll m_{\text{red}}$) and a small modulus ($q_{\text{small}}=10$), while achieving similar success to \codefile{cool_rank_red} when Stage~1 candidates are fixed.
+For detailed pseudocode and a more fine-grained discussion of where time is spent, see Appendix~\ref{app:ccc-details:completion-backends}.
+
+\paragraph{Recovery-only CCC cost (Step F).}
+Combining the above, a recovery-only run (per seed) can be summarized as
+\[
+T_{\text{CCC,rec}}
+\;\approx\;
+T_{\text{stage1}}
+\;+\;
+B\cdot\Bigl(T_{\text{pred}} + T_{\text{beam}} + K\cdot T_{\text{complete+verify}}\Bigr),
+\]
+where $B$ is the retained Stage~1 pool size (top-$B$) and $T_{\text{complete+verify}}$ is the per-hypothesis completion+verification cost.
+In practice, CCC stops early at the first verified success, so the factors $(B,K)$ should be interpreted as worst-case caps; the expected number of completion attempts
+depends on Stage~1 separability and candidate ordering (captured empirically by $p(\text{true cruel}\in\text{topB})$) together with the Stage~2 ranking strength and chosen $K$.
+
+\section{C+C baseline cost model}
+The original two-zone C+C baseline enumerates supports on a brute-force dimension $d_{\text{bf}}$ over a small Hamming-weight range
+$k\in[k_{\min},k_{\max}]$, scores candidates with a fast wraparound statistic, and maintains a top-$K_{\text{base}}$ list.
+Periodically (every \codefile{check_every_n_batches} batches), it runs completion (linear or greedy) and verification on the current top-$K_{\text{base}}$ list, and it can stop early on success.
+The enumeration cost is again binomial-dominated:
+\[
+N_{\text{C+C}}=\sum_{k=k_{\min}}^{k_{\max}}\binom{d_{\text{bf}}}{k},
+\]
+Let \codefile{batch_size} be the number of supports scored per batch and let \codefile{check_every_n_batches} be the cadence parameter.
+Then the number of completion checkpoints is approximately
+\[
+N_{\text{checks}} \;\approx\; \sum_{k=k_{\min}}^{k_{\max}}
+\left\lceil \frac{\binom{d_{\text{bf}}}{k}}{\texttt{batch\_size}\cdot \texttt{check\_every\_n\_batches}} \right\rceil,
+\]
+up to an additional final check at the end of each $k$ loop.
+At each checkpoint, the baseline completes and verifies up to $K_{\text{base}}$ partial candidates, and then resets the top list.
+Thus a simple cadence-aware cost model is
+\[
+T_{\text{C+C,rec}}
+\;\approx\;
+N_{\text{C+C}}\cdot C_{\text{score,base}}
+\;+\;
+N_{\text{checks}}\cdot K_{\text{base}}\cdot T_{\text{complete+verify,base}},
+\]
+where $C_{\text{score,base}}$ is the per-candidate wraparound scoring cost (on a small modulus and on a row budget such as \codefile{bf_max_data})
+and $T_{\text{complete+verify,base}}$ depends on the chosen completion backend (linear vs greedy) and its row budget (e.g., \codefile{greedy_max_data}).
+In our ``matched Stage~1'' comparisons, we align $d_{\text{bf}}$, the weight band, $q_{\text{small}}$, and the row subsample size as closely as possible,
+so differences primarily reflect downstream (completion) behavior and the insertion of Stage~2 in CCC; the baseline's cadence/reset behavior has no direct
+analogue in CCC's ``export top-$B$ once, then try best-first'' control flow.
+
+\section{How it scales (and what changes it)}
+The dominant growth in both CCC and C+C is exponential in the Stage~1 combinatorial term (a sum of binomials), and thus is highly sensitive to
+the chosen $(d,k_{\min},k_{\max})$. VarCut thresholds indirectly affect this growth by changing the effective sizes
+$(n_{\text{cruel}},n_{\text{chill}},n_{\text{cool}})$ and by changing how much true weight falls inside the enumerated band (Chapter~\ref{chap:results}).
+The chill model does not change worst-case exponential scaling; rather, it changes constants by prioritizing which chill patterns are tried and by reducing
+wasted completion work when Stage~1 provides an adequate candidate set.
+Finally, this picture is preprocessing-regime dependent: if the post-BKZ Z-shape disappears, the variance separation can collapse and CCC can degenerate back toward
+two-zone baselines (Section~\ref{chap:discussion:zshape}).
+
+\section{Connecting the cost model to measured runtimes}
+\label{sec:complexity-empirical}
+Our CCC runner records a coarse runtime breakdown per seed in \codefile{ccc_run.json} (field \codefile{runtime_s}), separating the Stage~1 candidate-export time
+(\codefile{stage1_export}) from the subsequent Stage~2/3 loop (\codefile{total}).
+Table~\ref{tab:ccc-runtime-breakdown-g4} reports mean times (over 10 seeds) for the CCC-LR configuration used in our main Step-F tables at $g=4$, for $h\in\{13,15\}$.
+The breakdown supports the qualitative model above: Stage~1 export is a large (and here nearly matched) component; Stage~2 remains smaller; and Stage~3 accounts for much of the variability and can become comparable to Stage~1 as recovery becomes harder (here, at $h=15$).
+As a sanity check, the reported mean totals match the success-weighted averages implied by Tables~\ref{tab:stepf-h13-g4} and~\ref{tab:stepf-h15-g4}.
+Because CCC stops at the first verified success, per-seed wall times can be heavy-tailed; we report means to match the Step-F reporting protocol.
+Fig.~\ref{fig:ccc-runtime-dist-g4} illustrates this skew (median/IQR vs mean) for the same CCC-LR settings.
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \caption{Mean per-seed runtime breakdown for CCC-LR on the held-out test group ($g=4$), comparing $h=13$ vs.\ $h=15$ (10 seeds each).
+  Times are from \codefile{ccc_run.json} \codefile{runtime_s} fields and correspond to the same timing protocol as the Step-F tables.}
+  \label{tab:ccc-runtime-breakdown-g4}
+  \begin{tabular}{@{}l rr@{}}
+    \toprule
+    Component & $h=13$ & $h=15$ \\
+    \midrule
+    Stage~1 export (cruel top-$B$ candidates) & 30.602 & 30.851 \\
+    Stage~2 (residual + features + predict + beam) & 2.798 & 6.223 \\
+    Stage~3 (completion + verify) & 14.573 & 32.255 \\
+    \midrule
+    Total incl.\ Stage~1 export & 48.008 & 69.391 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.82\textwidth]{materials/runtime_dist_ccc_lr_g4.png}
+  \caption[Per-seed runtime distribution (CCC-LR)]{Per-seed total runtime (including Stage~1 export) for CCC-LR on the held-out test group ($g=4$) at $h=13$ and $h=15$ (10 seeds each).
+  Boxes show the median and interquartile range; dots/crosses show individual successful/unsuccessful seeds; diamonds mark the mean.}
+  \label{fig:ccc-runtime-dist-g4}
+\end{figure}
+\FloatBarrier % keep the runtime plot near its timing section
+
+\chapter{Discussion, Limitations, and Future Work}
+\label{chap:discussion}
+
+This work proposes CCC as a \emph{structure-exploiting} refinement of the two-zone C+C paradigm:
+we trade an otherwise unstructured fixed-weight enumeration on an ``intermediate'' region for a small,
+score-verified candidate set induced by a learned prior. As a result, CCC inherits all assumptions of the
+dual/reduced setting (preprocessing quality, variance separation), and adds new assumptions (stability and
+calibration of the learning model). We summarize the most important limitations and the most promising
+directions for follow-up work.
+
+\section{Dependence on preprocessing and the variance/Z-shape regime}
+\label{chap:discussion:zshape}
+The CCC partition $(I_{\mathrm{cruel}}, I_{\mathrm{chill}}, I_{\mathrm{cool}})$ is meaningful only when the reduction/stacking
+pipeline yields a \emph{stable} variance profile with a pronounced intermediate slope separating high-variance
+from low-variance columns. Empirically, this effect is closely related to the ``Z-shape'' behavior observed in
+BKZ-reduced $q$-ary embeddings, where a head region remains near length $q$, a middle region decreases, and
+a tail region is nearly flat near $1$ \cite{Alb17Qary}. In such regimes, projecting primal search to the ``tail'' can
+be substantially cheaper, which is precisely the structural signal CCC attempts to exploit via variance-based
+zoning and the Stage~1/verification scoring statistics.
+On our held-out test group ($g=4$), the resulting profile and three-zone split are stable across seeds and $h$
+(Fig.~\ref{fig:varcut-profile-g4}), and this stability is a prerequisite for interpreting the stage-level metrics.
+
+However, this structure is \emph{not} guaranteed. In particular, Albrecht--Li \cite{Alb17Qary} note that if the BKZ block size is
+large enough, the Z-shape may disappear. When this happens, the variance separation can
+collapse, and CCC may lose its ability to isolate a truly hard subset $I_{\mathrm{cruel}}$ while keeping
+$|I_{\mathrm{chill}}|$ moderate. In the extreme, CCC degenerates to (i) a two-zone split indistinguishable from
+C+C, or (ii) a setting where brute-force is dominated by reduction cost and the combinatorial phase no
+longer drives the overall runtime. This sensitivity motivates reporting (and eventually predicting) the
+post-reduction profile as part of any reproducible evaluation.
+
+\section{Brittleness and collapse to two-zone baselines}
+\label{chap:discussion:collapse}
+CCC is designed to \emph{gracefully degrade}. There are several natural regimes in which CCC offers little or no
+advantage over C+C:
+In particular, our pilot results illustrate a basic brittleness: Stage~2 can only help when Stage~1 outputs
+cruel candidates that are close enough to the truth for the chill residual to be informative.
+On the held-out group and the matched Stage~1 search space, success is well explained by the Stage~1 ceilings
+in Table~\ref{tab:stage1-ceiling-g4}, and CCC variants do not exceed that ceiling in Tables~\ref{tab:stepf-h13-g4}--\ref{tab:stepf-h15-g4}
+(see also Section~\ref{sec:results-conclusions}).
+\begin{itemize}
+  \item \textbf{Vanishing chill zone:} if $n_{\mathrm{chill}}=|I_{\mathrm{chill}}|$ is very small, then the chill phase is unnecessary
+        and the best strategy is to absorb it into $I_{\mathrm{cruel}}$ or $I_{\mathrm{cool}}$.
+  \item \textbf{Stage~1 ceiling dominates:} if the true cruel weight lies outside the enumerated band, or if the true cruel
+        pattern is not ranked into top-$B$, then no downstream stage can recover the exact secret. This is visible at $h=15$ on our
+        held-out group, where $p(\text{truth enumerable})$ and $p(\text{true cruel}\in\text{topB})$ drop substantially (Table~\ref{tab:stage1-ceiling-g4}).
+  \item \textbf{Uninformative chill prior:} if the learned probabilities $(p_j)$ have weak ranking power, then the
+        beam size $K$ required to include the true pattern grows quickly, and the chill stage approaches an
+        (expensive) fixed-weight enumeration on $I_{\mathrm{chill}}$.
+  \item \textbf{Hard partitioning mistakes:} if thresholds $(T_c,T_h)$ misclassify many true ``hard'' bits as chill/cool,
+        then the cruel search is under-allocated (increasing failure probability), and the remaining stages must
+        compensate by expanding $K$ and/or triggering repeated retries.
+  \item \textbf{Excessive reduction:} if preprocessing already makes most bits ``cool'' (or directly recoverable), then
+        the combinatorial work is no longer the bottleneck and CCC offers limited marginal savings.
+\end{itemize}
+These cases are not failure modes per se; rather, they clarify that CCC's benefit is conditional on \emph{both}
+(i) a regime where the variance profile meaningfully separates difficulty, and (ii) a chill model that is accurate
+enough to keep the candidate set small.
+
+\section{Learning-model limitations: distribution shift, calibration, and label realism}
+\label{chap:discussion:ml}
+The chill learner $\Theta$ is trained on synthetic instances and labels $(x_j,y_j)$ obtained by running the same
+preprocessing pipeline used at attack time. This makes training conceptually clean, but introduces three key
+risks:
+In our current pilot regime, the chill zone is small ($|I_{\text{chill}}|=10$ on the held-out group) and typically carries only
+one or two ones (see the Step-F table captions). Even in this light-load setting, the measured chill-zone accuracy decreases
+with $h$ (e.g., LR drops from 0.930 at $h=13$ to 0.830 at $h=15$; Table~\ref{tab:stage2-lr-vs-hgb-g4}), suggesting that higher chill weights
+or weaker variance separation will likely require larger $K$ and increase downstream completion work.
+\begin{enumerate}
+  \item \textbf{Pipeline dependence (distribution shift).} Features (and hence $\Theta$) depend on the precise
+        distribution of reduced matrices (and hence derived feature distributions) induced by the chosen BKZ implementation, block size
+        schedule, stacking heuristic, and centering conventions. Changes to preprocessing can shift the feature
+        distribution and reduce accuracy unless the model is retrained or made robust to such shifts.
+  \item \textbf{Calibration matters.} CCC uses $(p_j)$ not only for ranking but also to decide how aggressively to
+        search (via $b_{\mathrm{chill}}$ and the beam width $K$). Miscalibration can cause either wasted work (overly
+        large $K$) or missed solutions (too small $K$). This motivates explicit calibration (e.g., temperature scaling)
+        and reporting calibration metrics alongside accuracy.
+  \item \textbf{Label realism vs.\ ``Stage~1 success'' simulation.} A common training shortcut is to condition on a
+        correct cruel guess (``simulate Stage~1 success'') so that residuals $y$ reflect only chill/cool uncertainty.
+        While this isolates the chill task, it may overestimate performance if the attack often proceeds with
+        near-miss cruel candidates. In our current pipeline, the default training export mode is \codefile{oracle_residual}
+        (Section~\ref{sec:chill-train-proc}), so improving robustness to near-miss residuals is an important next step.
+        A more realistic variant is to mix in imperfect cruel guesses during training, thereby teaching the model to remain
+        useful under mild residual contamination.
+\end{enumerate}
+More broadly, the need to diversify training distributions to encourage generalization is also emphasized in
+related ML-based LWE attacks (e.g., varying the underlying instances rather than training on a single fixed
+source) \cite{SALSAPicante,SALSAVerde,SALSAFresca}.
+
+\section{Future work}
+\label{chap:discussion:future}
+Several concrete research directions follow from the above limitations:
+\begin{itemize}
+  \item \textbf{Stronger and more structured chill models.} Move beyond independent Bernoulli outputs by using more expressive
+        predictors (e.g., MLPs or small transformers) and/or structured models that capture correlations among chill bits induced by the reduced lattice geometry.
+        A related direction is to predict a joint pattern on a small subset spanning both cruel and chill, while using Stage~3 verification as the final arbiter.
+        More ambitiously, one can incorporate feedback from Stage~3 (completion scores or verifier outcomes) to iteratively refine the prior.
+  \item \textbf{Cross-$h$ and cross-profile training.} Train $\Theta$ across multiple $h$ values and multiple preprocessing regimes/groups, and/or condition it on
+        lightweight descriptors of preprocessing quality (e.g., summary statistics of the post-BKZ variance profile) so one model can adapt across nearby regimes.
+  \item \textbf{Explicit probability calibration.} Because $(p_j)$ drives both ranking and search aggressiveness (beam size $K$, budget choice $b_{\mathrm{chill}}$),
+        incorporate calibration explicitly (e.g., temperature scaling) and treat calibration quality as a first-class metric alongside accuracy.
+  \item \textbf{Joint optimization of budgets and beam parameters.} Automatically tune $(T_c,T_h)$ together with $b_{\mathrm{chill}}$, $K$, and the beam parameters $(W,P)$
+        as functions of the observed profile and a target runtime/failure budget.
+  \item \textbf{Improved completion backends and completion control flow.} The completion-backend ablation shows that completion choice materially changes runtime
+        constants at fixed success (Section~\ref{sec:results-conclusions}); a natural follow-up is to design faster completion rules and/or a completion loop closer to C+C,
+        while keeping CCC's best-first structure. This is especially relevant when Stage~3 becomes comparable to Stage~1 in wall time (Table~\ref{tab:ccc-runtime-breakdown-g4}).
+  \item \textbf{Learning to assist Stage~1 ranking.} Since Stage~1 ceilings dominate success on our pilot (Table~\ref{tab:stage1-ceiling-g4}),
+        it is promising to learn a secondary ranking signal for cruel candidates (e.g., cool/chill-aware features or cheap partial completions) to increase
+        $p(\text{true cruel}\in\text{topB})$ under the same brute-force budget.
+  \item \textbf{Broader comparisons.} Extend evaluation to regimes where CCC competes with Drop\&Solve or hybrid dual+MITM baselines; clarify when
+        ``stay in the dual/reduced setting'' remains the dominant advantage.
+\end{itemize}
+
+\paragraph{Takeaways.}
+On our pilot instances, Stage~1 ceilings largely determine the achievable success rate (Table~\ref{tab:stage1-ceiling-g4}),
+while Stage~2 shows measurable signal but does not change success because the chill load is small and Stage~1 is limiting
+(Table~\ref{tab:stage2-lr-vs-hgb-g4} and Section~\ref{sec:results-conclusions}). More broadly, CCC is most promising when (i) preprocessing produces a stable three-zone variance
+structure (Fig.~\ref{fig:varcut-profile-g4}) and (ii) the chill prior is accurate and calibrated enough that only a small candidate set (size $K$) must be completed and verified.
+When these conditions weaken, CCC naturally reverts toward two-zone baselines, making explicit the trade-off between reduction quality, chill accuracy, and combinatorial workload.
+
+\chapter{Conclusion}
+\label{chap:conclusion}
+
+This thesis studies sparse-secret LWE recovery in the dual/reduced setting, with an emphasis on exploiting structure in the
+post-reduction variance profile. Building on the two-zone C+C baseline, we introduced CCC,
+which inserts a learned intermediate stage to prioritize candidates while preserving verifier-based correctness.
+
+\paragraph{Method (CCC).}
+After preprocessing (stacking + BKZ) we partition columns into cruel/chill/cool using the variance profile
+(Fig.~\ref{fig:varcut-profile-g4}). CCC then performs (i) a Hamming-weight constrained enumeration on a small cruel prefix and retains a top-$B$ list,
+(ii) per-bit feature extraction and LR/HGB inference on the chill zone to propose up to $K$ chill hypotheses per cruel candidate, and
+(iii) polynomial-time completion plus verification on the original instance (Algorithm~\ref{alg:ccc-attack}).
+Learning is used only for ranking; final acceptance relies on verification under the same score and threshold on $(A,b)$.
+
+\paragraph{Key results on our pilot benchmark.}
+On $n=128$, $q=1024$ with a fixed held-out group ($g=4$) and $h\in\{13,14,15\}$ (Tables~\ref{tab:stepf-h13-g4}--\ref{tab:stepf-h15-g4}), we find:
+\begin{itemize}
+  \item \textbf{Stage~1 ceilings dominate success.} The achievable success rate is largely explained by whether the true cruel pattern is enumerable
+        and ranked into top-$B$ (Table~\ref{tab:stage1-ceiling-g4}); CCC variants do not exceed this ceiling under matched Stage~1.
+  \item \textbf{Stage~2 has measurable signal but does not change success on this pilot.} LR/HGB achieve hit/recall well above random in the chill zone,
+        but overall success is unchanged because the chill load is small and Stage~1 is limiting (Table~\ref{tab:stage2-lr-vs-hgb-g4}
+        and Section~\ref{sec:results-conclusions}).
+  \item \textbf{Completion affects runtime constants more than success once Stage~1 candidates are fixed.} In the completion-backend ablation,
+        \codefile{cc_greedy_qsmall} matches \codefile{cool_rank_red} in success while being faster (Table~\ref{tab:completion-backend-ablation-g4}).
+  \item \textbf{Measured runtimes match the stage-level cost picture.} A per-seed runtime breakdown confirms that Stage~1 export is a dominant component at $h=13$,
+        while Stage~3 can become comparable to Stage~1 as recovery gets harder (Table~\ref{tab:ccc-runtime-breakdown-g4}).
+\end{itemize}
+
+\paragraph{What remains open.}
+The pilot results demonstrate that ML guidance on the intermediate slope is feasible in a matched dual/reduced pipeline, but they also highlight clear next steps:
+\begin{itemize}
+  \item \textbf{Expand evaluation beyond a single held-out group and a light chill load.} The present tables cover one group and a small chill zone; larger
+        chill weights, different profiles, and broader parameter regimes are needed to characterize limits.
+  \item \textbf{Improve robustness and realism of the chill prior.} Moving beyond \codefile{oracle_residual} training, adding near-miss residuals,
+        and treating probability calibration as first-class are key to reliable scaling.
+  \item \textbf{Raise the Stage~1 ceiling.} Since success is bottlenecked by $p(\text{true cruel}\in\text{topB})$, developing stronger Stage~1 ranking signals
+        (potentially ML-assisted and profile-aware) is a high-leverage direction.
+  \item \textbf{Reduce dependence on preprocessing regime.} Understanding and predicting when the Z-shape/variance separation is stable, and adapting when it is not, remains essential.
+\end{itemize}
+
+\appendix
+\chapter{Attack Algorithm Details}\label{app:ccc-details}
+
+\section{CCC Attack Extended Pseudocode}
+\label{app:ccc-details:extended}
+The main text uses a compact outline (Algorithm~\ref{alg:ccc-attack}) to keep the presentation readable.
+For reference and implementation purposes, Algorithm~\ref{alg:ccc-details} provides an expanded pseudocode that makes the stage boundaries, loop structure, and verification checks explicit.
+This appendix is not required to follow the attack description, but it supports reproducibility and the complexity accounting in Chapter~\ref{chap:complexity}.
+
+\paragraph{Note on notation.} We follow the notation of the main text; in particular, the chill model $\Theta$ is used only to rank candidates, while the final decision is made solely by \textproc{Verify} on the original instance $(A,b)$.
+
+\begin{algorithm}[!h]
+  \captionsetup{font=scriptsize}
+  \caption{\textsc{CCC-Attack}$(A,b,q,h;\ \text{preproc},\textproc{VarCut},\Theta;\ D,B_{\text{cr}},K)$ -- Extended Version}
+  \label{alg:ccc-details}
+  \begin{algorithmic}[1]
+  \small
+  \raggedright
+  \setlength{\emergencystretch}{2em}
+  
+  \State \textbf{Preprocess:} $(A^{\mathrm{red}},b^{\mathrm{red}})\leftarrow \text{preproc}(A,b)$ (stack/BKZ + centering).
+  \State Compute column stddevs $\{\sigma_j\}_{j=1}^n$ (in \textproc{VarCut} index space) and set
+  $(I_{\text{cruel}},I_{\text{chill}},I_{\text{cool}})\leftarrow \textproc{VarCut}(\{\sigma_j\})$.
+  \State Set $I_u \leftarrow \textproc{Prefix}(I_{\text{cruel}},D)$ and $I_{\text{cr-rest}}\leftarrow I_{\text{cruel}}\setminus I_u$.
+  
+  \Statex \textit{Stage 1 (Cruel / HW-constrained search with Top-$B_{\text{cr}}$).}
+  \State Choose cruel HW range/list (e.g.\ $k_0=\mathrm{round}(hD/n)$ and a small $\pm\Delta$ band around $k_0$).
+  \State Initialize an empty Top-$B_{\text{cr}}$ structure $\mathcal{C}_u$ (ordered by \textproc{ScoreCruel}; max or min depending on score mode).
+  \For{each $b$ in the chosen cruel HW list}
+    \For{each support $U\subseteq I_u$ with $|U|=b$ (in lex order)}
+      \State Form $x_U\in\{0,1\}^n$ with ones on $U$ and zeros elsewhere.
+      \State Compute $L(x_U)\leftarrow \textproc{ScoreCruel}((A^{\mathrm{red}}x_U-b^{\mathrm{red}})\bmod q)$.
+      \State Insert/update $(x_U,L(x_U))$ in $\mathcal{C}_u$ and keep only the best $B_{\text{cr}}$ candidates.
+    \EndFor
+  \EndFor
+  
+  \Statex \textit{Stage 2--3 (Chill hypotheses $\rightarrow$ completion $\rightarrow$ verify).}
+  \For{each $(x,L)\in \mathcal{C}_u$ (best-first)}
+    \State Residual for chill: $y \leftarrow \langle b^{\mathrm{red}}-A^{\mathrm{red}}x\rangle_q$.
+    \State Compute per-bit marginals $p_j \leftarrow \Pr_\Theta[s_j=1\mid \mathrm{Feat}(A^{\mathrm{red}},y,j)]$ for $j\in I_{\text{chill}}$.
+    \State Set $b_{\text{chill}}\leftarrow \textproc{AllocChill}(h-\|x\|_0,|I_{\text{chill}}|,|I_{\text{cool}}|)$ (optionally try a small band and $0$).
+    \State Generate a list of chill supports $\mathcal{C}_h \leftarrow \textproc{BeamChill}(p,b_{\text{chill}})$ (fixed-weight subset beam; ranked by $\sum \log p_j$).
+
+    \For{each support $S\in \mathcal{C}_h[1..K]$ (best-first)}
+      \State Set base candidate $s_{\text{base}}\leftarrow x$ and set $(s_{\text{base}})_j\leftarrow 1$ for all $j\in S$.
+      \State Remaining weight $b_{\text{co}}\leftarrow h-\|s_{\text{base}}\|_0$.
+      \State Completion pool $P\leftarrow I_{\text{cool}}\cup I_{\text{cr-rest}}$.
+      \State Base residual for completion: $r_{\text{base}}\leftarrow \langle b^{\mathrm{red}}-A^{\mathrm{red}}s_{\text{base}}\rangle_q$.
+      \State Complete by \texttt{cool\_rank\_red}: rank each $j\in P$ by $\mathrm{sd}(\langle r_{\text{base}}-\langle A^{\mathrm{red}}_{:,j}\rangle_q\rangle_q)$ and set the best $b_{\text{co}}$ indices to~1.
+      \State Let $\hat{s}$ be the resulting full candidate.
+      \If{$\hat{s}$ verifies on $(A,b)$ w.r.t.\ $\chi_e$}
+        \State \Return $\hat{s}$.
+      \EndIf
+    \EndFor
+  \EndFor
+  \State \Return $\bot$.
+  \end{algorithmic}
+  \end{algorithm}
+
+% \FloatBarrier % keep the extended algorithm before starting A.2
+
+\section{Completion backends used in Step F}
+\label{app:ccc-details:completion-backends}
+This section documents the two completion backends compared in the completion-backend ablation (Table~\ref{tab:completion-backend-ablation-g4}):
+\codefile{cool_rank_red} (our reduced-space ranking heuristic) and \codefile{cc_greedy_qsmall} (a C+C-style greedy rule on a small modulus with row subsampling).
+Both are polynomial-time subroutines; their practical runtime differs mainly by constant factors (row budget, modulus, and memory access pattern).
+
+\paragraph{Expanded cost view.}
+Let $J$ be the completion pool (often $J=I_{\text{cool}}$ when Stage~2 is enabled, and $J=I_{\text{chill}}\cup I_{\text{cool}}$ in the no-Chill ablation),
+with $n_{\text{pool}}=|J|$. Let $m_{\text{red}}$ be the number of reduced rows used by \codefile{cool_rank_red} (typically all rows), and let $m_{\text{cc}}$ be the
+row budget used by \codefile{cc_greedy_qsmall}. Then:
+\[
+\begin{aligned}
+T_{\text{cool\_rank\_red}} \;&=\; O(m_{\text{red}}\cdot n_{\text{pool}}) + O(n_{\text{pool}}\log n_{\text{pool}}),\\
+T_{\text{cc\_greedy\_qsmall}} \;&=\; O(m_{\text{cc}}\cdot n_{\text{pool}})\qquad (\text{worst case}).
+\end{aligned}
+\]
+These formulas match the observed behavior in our pilot: \codefile{cc_greedy_qsmall} is faster primarily because it uses $m_{\text{cc}}=20000$ and $q_{\text{small}}=10$,
+while \codefile{cool_rank_red} operates on centered residues with the full reduced row count.
+
+\paragraph{Where the constants come from (practical bottlenecks).}
+\begin{itemize}
+  \item \textbf{\codefile{cool_rank_red}.} The dominant work is scoring each $j\in J$, i.e., computing a centered modular residual of length $m_{\text{red}}$ and its
+        standard deviation; selection/sorting is typically secondary for the small pools we use.
+  \item \textbf{\codefile{cc_greedy_qsmall}.} The dominant work is scanning candidate columns and re-evaluating the wraparound std on $m_{\text{cc}}$ rows per tested $j$.
+        The initial residual formation adds an $O(m_{\text{cc}}\cdot \|s_{\text{base}}\|_0)$ term (summing active columns), and early stopping at $b_{\text{cap}}$ can
+        reduce the scan length in favorable cases.
+\end{itemize}
+
+\begin{algorithm}[H]
+  \caption{\textsc{CoolRankRed-Complete}$(A^{\mathrm{red}}, b^{\mathrm{red}}, q;\ s_{\mathrm{base}}, J, b_{\mathrm{add}})$}
+  \label{alg:cool-rank-red-complete}
+  \begin{algorithmic}[1]
+    \State $r \gets \langle b^{\mathrm{red}} - A^{\mathrm{red}} s_{\mathrm{base}}\rangle_q$
+    \For{each $j \in J$}
+      \State $u_j \gets \operatorname{sd}\!\left(\left\langle r - \left\langle A^{\mathrm{red}}_{:,j}\right\rangle_q\right\rangle_q\right)$
+    \EndFor
+    \State $S \gets$ the $b_{\mathrm{add}}$ indices in $J$ with smallest $u_j$ (deterministic tie-break by index)
+    \State \textbf{return} $s_{\mathrm{base}}$ updated with $s_j \leftarrow 1$ for all $j\in S$
+  \end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+  \caption{\textsc{CC-Greedy-Qsmall-Complete}$(A^{\mathrm{red}}, b^{\mathrm{red}}, q;\ s_{\mathrm{base}}, J, b_{\mathrm{cap}}, q_{\mathrm{small}}, m_{\mathrm{cc}})$}
+  \label{alg:cc-greedy-qsmall-complete}
+  \begin{algorithmic}[1]
+    \State Choose a deterministic row subset $R$ of size $m_{\mathrm{cc}}$ (or all rows if $m_{\mathrm{cc}}=0$)
+    \State $A' \gets (q_{\mathrm{small}}/q)\cdot A^{\mathrm{red}}_{R,:}$,\quad $b' \gets (q_{\mathrm{small}}/q)\cdot b^{\mathrm{red}}_{R}$
+    \State $e \gets (A' s_{\mathrm{base}} - b') \bmod q_{\mathrm{small}}$ \Comment{uncentered wraparound}
+    \State $c \gets \operatorname{sd}(e)$,\quad $S \gets \emptyset$
+    \For{each $j \in J$ (deterministic order)}
+      \If{$s_{\mathrm{base},j}=0$ and $|S| < b_{\mathrm{cap}}$}
+        \State $e' \gets (e + A'_{:,j}) \bmod q_{\mathrm{small}}$
+        \State $c' \gets \operatorname{sd}(e')$
+        \If{$c' > c$}
+          \State $e \gets e'$, $c \gets c'$, $s_{\mathrm{base},j}\gets 1$, $S\gets S\cup\{j\}$
+        \EndIf
+      \EndIf
+    \EndFor
+    \State \textbf{return} updated $s_{\mathrm{base}}$ (and chosen set $S$)
+  \end{algorithmic}
+\end{algorithm}
+
+\section{Reference: Cool \& Cruel (two-zone) baseline}
+\label{app:cc-baseline}
+For ease of comparison, we include here a compact pseudocode outline of the original two-zone Cool\,+\,Cruel attack from~\cite{CoolCruel}
+(in a notation compatible with our CCC presentation).
+This reference algorithm is \emph{not} required to follow the CCC description, but it supports the ``CCC vs.\ C+C'' discussion
+in Section~\ref{sec:ccc-vs-cc}.
+
+\begin{algorithm}[tb]
+  \captionsetup{font=scriptsize}
+  \caption{\textsc{Cool\,+\,Cruel} (two-zone baseline, from~\cite{CoolCruel})}
+  \label{alg:cc-baseline}
+  \begin{algorithmic}[1]
+    \small
+    \Require LWE search instance $(A,b)\in \mathbb{Z}_q^{4n\times n}\times \mathbb{Z}_q^{4n}$,
+            secret distribution $\chi_s$, error distribution $\chi_e$, target reduction quality $\rho>0$
+    \Ensure Solution $s\in \mathbb{Z}_q^{n}$ to the LWE instance $(A,b)$ (or $\bot$)
+
+    \State Set $m=\lceil 7n/8\rceil$ and initialize $A^{\mathrm{red}}\leftarrow \emptyset$, $b^{\mathrm{red}}\leftarrow \emptyset$.
+    \State Set $N,c\in \mathbb{N}^{+}$ as functions of the input parameters.
+
+    \For{$i\in [N]$}
+      \State Uniformly select a submatrix $A_i\in \mathbb{Z}_q^{m\times n}$ of $A$ and the corresponding $b_i\in \mathbb{Z}_q^{m}$ of $b$.
+      \State Let $D_i=
+        \begin{pmatrix}
+          0   & c\,I_m \\
+          q\,I_n & A_i^{t}
+        \end{pmatrix}
+        \in \mathbb{Z}^{(n+m)\times(n+m)}$ for any lift of $A_i$ to $\mathbb{Z}^{m\times n}$.
+        
+      \While{\emph{reduction quality $\rho$ not achieved}}
+        \State Perform a lattice reduction procedure on $D_i$.
+      \EndWhile
+
+      \State Let $U\in \mathrm{GL}(n+m,\mathbb{Z})$ represent the lattice reduction and let $U_1\in \mathbb{Z}^{m\times(n+m)}$ be the bottom block of $U$.
+      \State Append (vertically) $U_1^{T}A_i\in \mathbb{Z}_q^{(n+m)\times n}$ to $A^{\mathrm{red}}$ and $U_1^{T}b_i\in \mathbb{Z}_q^{n+m}$ to $b^{\mathrm{red}}$.
+    \EndFor
+
+    \State Compute integers $1\le n_u,n_r\le n$ with $n_u+n_r=n$ as a function of $A^{\mathrm{red}}$ and split
+    $A^{\mathrm{red}}=\big(A_u^{\mathrm{red}},A_r^{\mathrm{red}}\big)$.
+    \State Describe a search set $S\subseteq \mathbb{Z}_q^{n_u}$ of possible guesses for $s_u$ (e.g.\ by a HW range).
+
+    \For{$\tilde{s}_u\in S$ in ascending Hamming weight and lexicographical order}
+      \State Compute $L(\tilde{s}_u)\leftarrow \textsf{score-cruel}\!\big(b^{\mathrm{red}}-A_u^{\mathrm{red}}\tilde{s}_u\big)$.
+    \EndFor
+    \State Set $s_u \leftarrow \arg\max_{\tilde{s}_u\in S} L(\tilde{s}_u)$.
+
+    \State Compute $s_r\leftarrow \textsf{recover-cool}\!\big(A^{\mathrm{red}},b^{\mathrm{red}},s_u\big)$.
+    \State Set $s\leftarrow s_u\Vert s_r$.
+
+    \If{$s$ \emph{is incorrect with respect to} $(A,b)$ \emph{and} $\chi_e$}
+      \State \Return $\bot$.
+    \EndIf
+    \State \Return $s$.
+  \end{algorithmic}
+\end{algorithm}
+
+% ----------------------------------------------------------------------
+% Deprecated appendix from an early article draft.
+% The CCC pipeline already has a concise toy walk-through in the main text
+% (and the full implementation is available in the repository), so we disable
+% this longer toy/notes appendix to avoid duplication.
+\iffalse
+
+\chapter{Toy Scenarios and Example Parameter Sketches}
+\label{app:toy}
+
+This appendix provides small, concrete scenarios illustrating the CCC pipeline
+(variance partition $\to$ cruel enumeration $\to$ chill probabilistic ranking $\to$
+cool completion $\to$ verification), complementing the compact outline in the main text.
+We use the same three-way partitioning rule
+$I_{\text{cruel}}, I_{\text{chill}}, I_{\text{cool}}$ defined by thresholds on the
+column standard deviations $\sigma_j$ after preprocessing.
+
+\section{Worked toy run: $(n,m,q,h)=(15,40,97,5)$}
+\label{app:toy15}
+
+\paragraph{Toy parameters.}
+We choose a tiny LWE instance with modulus $q=97$, secret length $n=15$,
+and sample size $m=40$. The secret is binary with fixed Hamming weight $h=5$
+(i.e., $s\in\{0,1\}^n$ with $\|s\|_0=h$). The error distribution $\chi_e$
+can be thought of as a small discrete Gaussian; the exact choice is not important
+for illustrating the control flow (verification still checks consistency with $\chi_e$).
+
+\paragraph{Preprocessing and partition (Algorithm~1: lines~1--4).}
+Run the same preprocessing $\textproc{preproc}$ as in the online attack (stack/BKZ + centering),
+obtaining $(A^{\mathrm{red}}, b^{\mathrm{red}})$ and the per-column deviations
+$\sigma_j = \mathrm{sd}(A^{\mathrm{red}}_{:,j})$. Next call
+$(I_{\text{cruel}}, I_{\text{chill}}, I_{\text{cool}}) \leftarrow \textproc{VarCut}(\{\sigma_j\},T_c,T_h)$,
+i.e., split indices by two thresholds $T_c > T_h$ into
+\[
+I_{\text{cruel}}=\{j:\sigma_j \ge T_c\},\quad
+I_{\text{cool}}=\{j:\sigma_j \le T_h\},\quad
+\]
+\[
+I_{\text{chill}}=\{j:T_h<\sigma_j<T_c\}. \tag*{\text{(cf.\ main text)}} 
+\]
+Assume this toy run yields sizes
+\[
+|I_{\text{cruel}}|=5,\qquad |I_{\text{chill}}|=3,\qquad |I_{\text{cool}}|=7.
+\]
+After permuting columns accordingly, we write
+$s = (s_u \,\Vert\, s_h \,\Vert\, s_r)$ for cruel/chill/cool and
+$A^{\mathrm{red}}=[A_u \mid A_h \mid A_r]$.
+
+\paragraph{A concrete secret.}
+For demonstration, suppose the (permuted) true secret is
+\[
+s_u = 10010,\qquad s_h = 010,\qquad s_r = 0010001,
+\]
+so that $\|s\|_0 = 2 + 1 + 2 = 5$.
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabularx}{\columnwidth}{@{}l c c X@{}}
+    \toprule
+    Zone & indices (after perm.) & true bits & role in CCC \\
+    \midrule
+    Cruel ($u$) & $1..5$  & $10010$   & enumerate + \textproc{score-cruel} \\
+    Chill ($h$) & $6..8$  & $010$     & predict $p_j$ + \textproc{BeamChill} \\
+    Cool ($r$)  & $9..15$ & $0010001$ & \textproc{recover-cool} + \textproc{Verify} \\
+    
+    \bottomrule
+  \end{tabularx}
+  \caption{Toy partition and a sample sparse secret (after permutation).}
+  \label{tab:toy-partition}
+\end{table}
+
+\paragraph{Walkthrough map (routine-level).}
+In Algorithm~\ref{alg:ccc-attack} notation, this appendix run is:
+$\textproc{preproc}\!\to\!\textproc{VarCut}\!\to\!\textproc{score-cruel}\!\to\!
+(\Theta\circ \mathrm{Feat})\!\to\!\textproc{AllocChill}\!\to\!\textproc{BeamChill}\!\to\!
+\textproc{recover-cool}\!\to\!\textproc{Verify}$.
+We now instantiate each step on a concrete bitstring example.
+
+\paragraph{Stage 1 (cruel): weight-constrained enumeration (Algorithm~1: lines~5--7).}
+Fix a cruel budget $b_{\text{cruel}}=2$. Then the candidate set size is
+$\binom{|I_{\text{cruel}}|}{b_{\text{cruel}}}=\binom{5}{2}=10$ (not $2^{|I_{\text{cruel}}|}$).
+Build the candidate set
+$S_u=\{x\in\{0,1\}^{|I_{\text{cruel}}|}:\|x\|_0=b_{\text{cruel}}\}$ and for each
+$x\in S_u$ compute the centered residual
+$r_x=\langle b^{\mathrm{red}}-A_u x\rangle_q$, then score
+$L(x)\leftarrow \textproc{score-cruel}(r_x)$.
+Keep the best (or top-$B_{\text{cr}}$) candidates in
+$C_u\leftarrow \textproc{Top}(\{(x,L(x))\!:\!x\in S_u\},B_{\text{cr}})$.
+
+Assume the best-scoring cruel candidate equals the truth,
+$\hat{s}_u = 10010$, so the remaining weight is
+\[
+h_{\text{rem}} = h - \|\hat{s}_u\|_0 = 5-2 = 3.
+\]
+
+
+\paragraph{Stage 2 (chill): probabilities and a tiny beam (Algorithm~1: lines~9--13).}
+Fix the cruel candidate $\hat{s}_u$ and form the centered residual
+$r=\langle b^{\mathrm{red}}-A_u\hat{s}_u\rangle_q$.
+Compute per-column features for $j\in I_{\text{chill}}$ from
+$(A^{\mathrm{red}},\ \langle b^{\mathrm{red}}-A_u\hat{s}_u\rangle_q,\ \{\sigma_j\})$
+and predict probabilities by the chill model:
+$p_j \leftarrow \Theta(\mathrm{Feat}(A^{\mathrm{red}},r,\{\sigma\},j)) \approx \Pr[s_j=1]$.
+
+\emph{Allocate chill ones.} Using the same allocation rule as in the main text (Algorithm~1 line~12),
+\[
+b_{\text{chill}}
+= \mathrm{round}\!\left(h_{\text{rem}}\cdot \frac{|I_{\text{chill}}|}{|I_{\text{chill}}|+|I_{\text{cool}}|}\right)
+\]
+\[
+= \mathrm{round}\!\left(3\cdot \frac{3}{3+7}\right)
+= 1.
+\]
+Suppose the model outputs
+\[
+(p_6,p_7,p_8)=(0.12,\ 0.81,\ 0.34).
+\]
+Then the maximum-probability fixed-weight pattern (Algorithm~1 line~13 seed) is
+$\hat{s}^{(1)}_h = 010$ (choose the index with largest $p_j$).
+
+\emph{Local beam refinement.}
+Invoke $C_h \leftarrow \textproc{BeamChill}(\boldsymbol{p},\\b_{\text{chill}}, K)$ and keep the top $K$ chill candidates
+$\hat{s}^{(1)}_h,\hat{s}^{(2)}_h,\hat{s}^{(3)}_h$ by the same score used elsewhere.
+In this toy case, the size-$1$ neighborhood is just the other placements of the single $1$:
+\[
+010 \ \leadsto\ \{010,\ 001,\ 100\},
+\]
+ordered by the rescoring function.
+
+
+\paragraph{Stage 3 (cool): complete and verify (Algorithm~1: lines~14--19).}
+For each chill candidate $\hat{s}_h\in C_h$ (in decreasing score order),
+recover the remaining bits on $I_{\text{cool}}$ via
+\[
+\hat{s}_r \leftarrow \textproc{recover-cool}(A^{\mathrm{red}}, b^{\mathrm{red}}, \hat{s}_u, \hat{s}_h),
+\]
+then assemble and unpermute the full candidate
+$\hat{s}\leftarrow \textproc{Unpermute}(\hat{s}_u,\hat{s}_h,\hat{s}_r)$.
+Finally accept if $\textproc{Verify}(A,b,\hat{s};\chi_e)$ holds; otherwise continue to the next candidate.
+
+
+\subsection{Mini “probability-vector” illustration (bitstring view)}
+\label{app:probvec}
+
+Sometimes it is clearer to show the same toy run as a single concatenated string:
+\[
+\underbrace{10010}_{\text{cruel}}\ \big|\ 
+\underbrace{010}_{\text{chill}}\ \big|\ 
+\underbrace{0010001}_{\text{cool}}.
+\]
+In terms of Algorithm~1's helper routines, Stage~1 fixes the cruel part by selecting
+$\hat{s}_u\in C_u$ via \textproc{score-cruel} on residuals
+$r_x=\langle b^{\mathrm{red}}-A_u x\rangle_q$.
+Given $\hat{s}_u$, Stage~2 computes per-bit features and probabilities
+$p_j\leftarrow \Theta(\mathrm{Feat}(\cdot))$ for $j\in I_{\text{chill}}$, allocates a fixed chill weight
+$b_{\text{chill}}\leftarrow \textproc{AllocChill}(h-\|\hat{s}_u\|_0,\ |I_{\text{chill}}|,\ |I_{\text{cool}}|)$,
+and generates a small candidate list
+$C_h\leftarrow \textproc{BeamChill}(\boldsymbol{p},b_{\text{chill}},K)$ around the top-ranked pattern.
+For example, if $\boldsymbol{p}=(p_6,p_7,p_8)=(0.12,0.81,0.34)$ and $b_{\text{chill}}=1$, the seed pattern is
+$\hat{s}^{(1)}_h=010$ and a size-$1$ neighborhood yields $\{010,001,100\}$.
+Finally Stage~3 completes $\hat{s}_r\leftarrow \textproc{recover-cool}(A^{\mathrm{red}},b^{\mathrm{red}},\hat{s}_u,\hat{s}_h)$
+and accepts only if $\textproc{Verify}(A,b,\hat{s};\chi_e)$ succeeds.
+
+
+
+\section{Example parameter sketches for experiments (non-toy)}
+\label{app:param-sketch}
+
+Table~\ref{tab:param-sketch} lists \emph{illustrative} regimes where sparse binary secrets
+are studied in the literature (e.g., SALSA/VERDE report recoveries for $(n,\log_2 q)$ around
+$(256,12/20)$ and $(512,41)$ at small sparsity).
+These are not CCC claims; they simply motivate realistic scales for future CCC experiments.
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{1.15}
+  \caption{Parameter sketches to contextualize toy vs.\ non-toy scales.}
+  \begin{tabularx}{\columnwidth}{@{}l r r r Y@{}}
+  \toprule
+  Scenario & $n$ & $\log_2 q$ & $h/n$ & Comment \\
+  \midrule
+  Toy (App.~B.1) & 15  & $\approx 6.6$ & $5/15$ & Pipeline sanity check. \\
+  Ref-A (sparse) & 256 & 12            & few \%  & Literature-scale sparse setting. \\
+  Ref-B (sparse) & 256 & 20            & $\approx 10\%$ & Literature-scale sparse setting. \\
+  Ref-C (larger) & 512 & 41            & $\approx 11\%$ & Larger-$n$ sparse regime. \\
+  \bottomrule
+  \end{tabularx}
+  \label{tab:param-sketch}
+  \end{table}
+  
+
+\section{Quick sanity checks and common pitfalls (article-level consistency)}
+\label{app:sanity}
+
+\begin{itemize}
+\item \textbf{Partition existence:} CCC benefits only when there is a non-trivial chill band;
+if $|I_{\text{chill}}|\approx 0$ the method naturally degenerates to two-zone C+C.
+\item \textbf{Z-shape dependence:} be explicit that stronger BKZ can change/erase the Z-shape
+(and thus shrink the chill band); in particular, large enough BKZ block size may remove it.
+\item \textbf{Weight bookkeeping:} keep the identities
+$h_{\text{rem}} = h-\|\hat{s}_{\text{cruel}}\|_0$ and
+$h_{\text{cool}} = h-(\|\hat{s}_{\text{cruel}}\|_0+\|\hat{s}_{\text{chill}}\|_0)$
+consistent with the algorithmic outline and verification loop.
+\item \textbf{“Prioritized, scorer-verified”:} the chill model only ranks candidates; acceptance must
+remain with \textproc{Verify} on $(A,b)$ under $\chi_e$, matching the main text.
+\end{itemize}
+\fi
+
+% \chapter*{Acknowledgements}
+% \addcontentsline{toc}{chapter}{\numberline{}Acknowledgements}
+
+\newpage
+
+
+\begin{thebibliography}{9}
+\addcontentsline{toc}{chapter}{\numberline{}Bibliography}
+
+  \bibitem{Albrecht2017Dual}
+  M.~R.~Albrecht,
+  ``On Dual Lattice Attacks Against Small-Secret LWE and Parameter Choices in HElib and SEAL,''
+  in {\em Advances in Cryptology -- EUROCRYPT 2017:
+  36th Annual International Conference on the Theory and Applications of Cryptographic Techniques},
+  Lecture Notes in Computer Science, vol.~10210, pp.~103--129,
+  Springer, 2017.
+  
+  \bibitem{Alb17Qary}
+  M.~R.~Albrecht and J.~Li,
+  ``Predicting BKZ Z-Shapes on $q$-ary Lattices,''
+  {\em IACR Cryptology ePrint Archive}, Report 2022/843, 2022.
+  (Preprint; withdrawn on 2022-08-09.)
+  \url{https://ia.cr/2022/843}.
+  
+  \bibitem{CoolCruelDual}
+  A.~Karenin, E.~Kirshanova, J.~Nowakowski, E.~W.~Postlethwaite, L.~N.~Pulles, F.~Virdia, and P.~Vi\'e,
+  ``Cool + Cruel = Dual, and new benchmarks for sparse LWE,''
+  {\em Cryptology ePrint Archive}, Report 2025/1002, 2025.
+  
+  \bibitem{SALSAPicante}
+  C.~Y.~Li, J.~Sot\'akov\'a, E.~Wenger, M.~Malhou, E.~Garcelon, F.~Charton, and K.~Lauter,
+  ``SALSA PICANTE: a machine learning attack on LWE with binary secrets,''
+  in {\em Proceedings of the 2023 ACM SIGSAC Conference on Computer and Communications Security (CCS~'23)},
+  pp.~2606--2620, ACM, 2023.
+  
+  \bibitem{SALSAVerde}
+  C.~Y.~Li, E.~Wenger, Z.~Allen-Zhu, F.~Charton, and K.~E.~Lauter,
+  ``SALSA VERDE: a machine learning attack on Learning With Errors with sparse small secrets,''
+  in {\em Proceedings of the 37th Conference on Neural Information Processing Systems (NeurIPS 2023)},
+  pp.~53343--53361, 2024.
+  
+  \bibitem{CCC-GitHub}
+  M.~Mamanchuk,
+  ``cool-chill-cruel-dev: Code and extended materials for the CCC attack,''
+  GitHub repository, 2025.
+  Available: \url{https://github.com/RIFLE/cool-chill-cruel-dev} (accessed 2025--12--14).
+  
+  \bibitem{CoolCruel}
+  N.~Nolte, M.~Malhou, E.~Wenger, S.~Stevens, C.~Y.~Li, F.~Charton, and K.~Lauter,
+  ``The Cool and the Cruel: Separating Hard Parts of LWE Secrets,''
+  in {\em Progress in Cryptology -- AFRICACRYPT 2024:
+  15th International Conference on Cryptology in Africa},
+  Lecture Notes in Computer Science, vol.~14861, pp.~428--453,
+  Springer, 2024.
+  
+  \bibitem{SALSAFresca}
+  S.~Stevens, E.~Wenger, C.~Y.~Li, N.~Nolte, E.~Saxena, F.~Charton, and K.~E.~Lauter,
+  ``SALSA FRESCA: Angular Embeddings and Pre-Training for ML Attacks on Learning With Errors,''
+  {\em Cryptology ePrint Archive}, Report 2024/150, 2024.
+  
+  \bibitem{SALSA}
+  E.~Wenger, M.~Chen, F.~Charton, and K.~E.~Lauter,
+  ``SALSA: Attacking Lattice Cryptography with Transformers,''
+  in {\em Advances in Neural Information Processing Systems 35 (NeurIPS 2022)},
+  pp.~34981--34994, 2022.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,40 @@
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{3pt}        % tighter columns (optional but helpful)
+    \renewcommand{\arraystretch}{1.05} % a bit more vertical air (optional)
+    
+    \caption{Step-F recovery results on $n=128$, $q=1024$, $h=15$; $sample\_set\_size=10$.
+    True HW split (avg.): cruel=6.50, chill=1.60, cool=6.90.}
+    \label{tab:stepf-h15-g4}
+    \begin{tabular}{l cc@{\hspace{2.5mm}}cc@{\hspace{2.5mm}}cc@{\hspace{2.5mm}}ccc@{}}
+    \toprule
+    & \multicolumn{2}{c@{\hspace{0.5mm}}}{Time (s)}
+    & \multicolumn{2}{c@{\hspace{3.5mm}}}{Stage 1}
+    & \multicolumn{2}{c@{\hspace{3.5mm}}}{Stage 2 (Chill)}
+    & \multicolumn{3}{c@{\hspace{1.5mm}}}{Accuracy} \\
+    \cmidrule(lr{2.5mm}r{2.5mm}){2-3}
+    \cmidrule(r{2.5mm}r{2.5mm}){4-5}
+    \cmidrule(r{2.5mm}r{3.5mm}){6-7}
+    \cmidrule(r{0.5mm}){8-10}
+    Algorithm
+    & \shortstack{average\\success}
+    & \shortstack{average\\timeout}
+    & \shortstack{success\\rate}
+    & \shortstack{$p(\mathrm{true~cru}$\\$\mathrm{el}$ $\in\mathrm{topB})$}
+    & \shortstack{recall@\\$b_{\text{chill}}$}
+    & \shortstack{hit@\\$b_{\text{chill}}$}
+    & \shortstack{cruel}
+    & \shortstack{chill}
+    & \shortstack{cool} \\
+    \midrule
+    \texttt{baseline\_cc\_linear} & -- & 58.686 & 0.000 & -- & -- & -- & 0.807 & -- & 0.755 \\
+    \texttt{baseline\_cc\_greedy} & 18.877 & 36.561 & 0.300 & -- & -- & -- & 0.865 & -- & 0.864 \\
+    \texttt{cool\_rank\_red} & 30.896 & 46.568 & 0.300 & 0.300 & -- & -- & 0.862 & 0.820 & 0.860 \\
+    \texttt{ccc\_lr} & 31.101 & 85.800 & 0.300 & 0.300 & 0.481 & 0.667 & 0.865 & 0.830 & 0.856 \\
+    \texttt{ccc\_hgb} & 31.161 & 87.168 & 0.300 & 0.300 & 0.333 & 0.389 & 0.878 & 0.800 & 0.849 \\
+    \bottomrule
+    \end{tabular}
+    
+\end{table}
+    

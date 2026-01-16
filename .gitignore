@@ -1,0 +1,51 @@
+# OS / editor cruft
+.DS_Store
+**/.DS_Store
+.vscode/
+**/.vscode/
+
+# Python
+__pycache__/
+**/__pycache__/
+*.pyc
+
+# LaTeX build artifacts (keep sources + final PDFs)
+**/*.aux
+**/*.bbl
+**/*.blg
+**/*.fdb_latexmk
+**/*.fls
+**/*.synctex.gz
+**/*.toc
+**/*.lof
+**/*.lot
+**/*.out
+**/*.nav
+**/*.snm
+**/*.vrb
+**/build/
+**/out/
+
+# Large generated artifacts (do not commit)
+**/*.npy
+**/*.npz
+**/*.pkl
+**/*.joblib
+**/*.prefix
+**/preproc_cache/
+**/sample_cache/
+**/store/
+**/runs/
+**/runs_test/
+**/trainchill_data/
+**/data/benchmark_paper_data/
+
+# Logs / scratch
+**/*.log
+**/log.txt
+**/old.log.txt
+**/results_log*.txt
+**/found_secret*.txt
+
+# External deps should be installed separately
+flatter/

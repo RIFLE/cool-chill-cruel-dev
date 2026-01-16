@@ -1,0 +1,37 @@
+[
+  {
+    "N": 128,
+    "Q": 1024,
+    "MLWE_k": 0,
+    "HW": 15,
+    "SECR_DISTR": "binary",
+    "SIGMA": 3.2,
+    "FLOAT_TYPE": "double",
+    "LLL_PENALTY": 10,
+    "THRESHOLDS": "0.783,0.783001,0.7831",
+    "BKZ_BLOCK_SIZE": 30,
+    "BKZ_BLOCK_SIZE2": 40,
+    "PREPROC_TIMEOUT": 7200,
+    "CNC_TIMEOUT": 7200,
+    "INPUT_A": "custom/origA_custom_N128_Q1024_rows256_seed2889390012.npy",
+    "INPUT_S": "custom/__GENERATE_SECRET_N128_Q1024_hw15.npy",
+    "M": 67,
+    "NUM_SECRET_SEEDS": 1,
+    "results": {
+      "EXP_OUTPUT_DIR": "./store/2025-12-31_22-19-50/n128q1024",
+      "preproc_wall_time": 0.0,
+      "NPROC": 18,
+      "cruel_bits": null,
+      "max_hamming": null,
+      "max_brute": null,
+      "success": null,
+      "cnc_wall_time": null,
+      "timestamp": "2025-12-31_22-19-50",
+      "preproc_cache_hit": true,
+      "sample_cache_hit": false,
+      "preproc_cache_dir": "./preproc_cache/n128q1024/2eb09324ad14a586357bf261b1cfca6a",
+      "sample_cache_dir": "./sample_cache/n128q1024/e80c1ed58b8ec7556155cb88d7f42aa7",
+      "actual_hw": 14
+    }
+  }
+]
