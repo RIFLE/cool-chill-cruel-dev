@@ -1,0 +1,230 @@
+\begin{figure}[t]
+  \centering
+
+  \begin{subfigure}[t]{0.95\linewidth}
+      \centering
+      \begin{tikzpicture}[>=stealth, node distance=1.2cm, scale=0.9, transform shape]
+
+      %--- Matrix A with coefficients a_ij
+      \matrix[matrix of math nodes,
+              row sep=0.6em,
+              column sep=0.7em,
+              nodes={minimum size=1em, anchor=center}
+              ] (A) {
+        a_{11} & a_{12} & a_{13} & a_{14} & a_{15} & a_{16} \\
+        a_{21} & a_{22} & a_{23} & a_{24} & a_{25} & a_{26} \\
+        a_{31} & a_{32} & a_{33} & a_{34} & a_{35} & a_{36} \\
+        a_{41} & a_{42} & a_{43} & a_{44} & a_{45} & a_{46} \\
+        a_{51} & a_{52} & a_{53} & a_{54} & a_{55} & a_{56} \\
+        a_{61} & a_{62} & a_{63} & a_{64} & a_{65} & a_{66} \\
+      };
+      % Square brackets (manual, to match matrix height)
+      \draw[thick]
+        ([xshift=-6pt]A.north west) -- ([xshift=-6pt]A.south west)
+        ([xshift=-6pt]A.north west) -- ([xshift=-2pt]A.north west)
+        ([xshift=-6pt]A.south west) -- ([xshift=-2pt]A.south west);
+      \draw[thick]
+        ([xshift=6pt]A.north east) -- ([xshift=6pt]A.south east)
+        ([xshift=6pt]A.north east) -- ([xshift=2pt]A.north east)
+        ([xshift=6pt]A.south east) -- ([xshift=2pt]A.south east);
+
+      %--- Highlighting columns for Cruel, Chill, and Cool
+      \draw[thick, green, opacity=0.3, fill=green!20]
+        ([xshift=-4pt,yshift=-4pt]A-1-1.north west)
+        rectangle ([xshift=4pt,yshift=4pt]A-6-2.south east);
+      \node[above=2pt,green!60!black] at (A-1-1.north) {Cruel};
+
+      \draw[thick, yellow, opacity=0.3, fill=yellow!20]
+        ([xshift=-4pt,yshift=-4pt]A-1-3.north west)
+        rectangle ([xshift=4pt,yshift=4pt]A-6-3.south east);
+      \node[above=2pt,yellow!60!black] at (A-1-3.north) {Chill};
+
+      \draw[thick, blue, opacity=0.3, fill=blue!20]
+        ([xshift=-4pt,yshift=-4pt]A-1-4.north west)
+        rectangle ([xshift=4pt,yshift=4pt]A-6-6.south east);
+      \node[above=2pt,blue!60!black] at (A-1-4.north) {Cool};
+
+      \node[right=0.5cm of A] (multiply) {$\times$};
+
+      %--- Secret vector s
+      \matrix[matrix of math nodes,
+              row sep=0.6em,
+              column sep=0.7em,
+              nodes={minimum size=1em, anchor=center},
+              right=1.5cm of A
+              ] (s) {
+        s_1 \\
+        s_2 \\
+        s_3 \\
+        s_4 \\
+        s_5 \\
+        s_6 \\
+      };
+      \draw[thick]
+        ([xshift=-6pt]s.north west) -- ([xshift=-6pt]s.south west)
+        ([xshift=-6pt]s.north west) -- ([xshift=-2pt]s.north west)
+        ([xshift=-6pt]s.south west) -- ([xshift=-2pt]s.south west);
+      \draw[thick]
+        ([xshift=6pt]s.north east) -- ([xshift=6pt]s.south east)
+        ([xshift=6pt]s.north east) -- ([xshift=2pt]s.north east)
+        ([xshift=6pt]s.south east) -- ([xshift=2pt]s.south east);
+
+      %--- Plus Error term
+      \node[right=0.5cm of s] (plus) {$+$};
+
+      \matrix[matrix of math nodes,
+              row sep=0.6em,
+              column sep=0.7em,
+              nodes={minimum size=1em, anchor=center},
+              right=0.5cm of plus
+              ] (e) {
+        e_1 \\
+        e_2 \\
+        e_3 \\
+        e_4 \\
+        e_5 \\
+        e_6 \\
+      };
+      \draw[thick]
+        ([xshift=-6pt]e.north west) -- ([xshift=-6pt]e.south west)
+        ([xshift=-6pt]e.north west) -- ([xshift=-2pt]e.north west)
+        ([xshift=-6pt]e.south west) -- ([xshift=-2pt]e.south west);
+      \draw[thick]
+        ([xshift=6pt]e.north east) -- ([xshift=6pt]e.south east)
+        ([xshift=6pt]e.north east) -- ([xshift=2pt]e.north east)
+        ([xshift=6pt]e.south east) -- ([xshift=2pt]e.south east);
+
+      %--- Equals sign
+      \node[right=0.5cm of e] (eq) {$=$};
+
+      %--- Resulting vector b
+      \matrix[matrix of math nodes,
+              row sep=0.6em,
+              column sep=0.7em,
+              nodes={minimum size=1em, anchor=center},
+              right=0.5cm of eq
+              ] (b) {
+        b_1 \\
+        b_2 \\
+        b_3 \\
+        b_4 \\
+        b_5 \\
+        b_6 \\
+      };
+      \draw[thick]
+        ([xshift=-6pt]b.north west) -- ([xshift=-6pt]b.south west)
+        ([xshift=-6pt]b.north west) -- ([xshift=-2pt]b.north west)
+        ([xshift=-6pt]b.south west) -- ([xshift=-2pt]b.south west);
+      \draw[thick]
+        ([xshift=6pt]b.north east) -- ([xshift=6pt]b.south east)
+        ([xshift=6pt]b.north east) -- ([xshift=2pt]b.north east)
+        ([xshift=6pt]b.south east) -- ([xshift=2pt]b.south east);
+
+      \end{tikzpicture}
+      \caption{Toy relation \(A s + e = b\) with the three-way partition highlighted on the columns of \(A\).}
+  \end{subfigure}
+
+  \vspace{0.6em}
+
+  \begin{subfigure}[t]{0.95\linewidth}
+      \centering
+      \begin{tikzpicture}[>=stealth, node distance=1.2cm, scale=0.65, transform shape]
+
+      %--- Matrix A with explicit multiplications
+      \matrix[matrix of math nodes,
+              row sep=0.8em,
+              column sep=0.9em,
+              nodes={minimum size=1em, anchor=center}
+        ] (A) {
+        a_{11} \cdot s_1 & a_{12} \cdot s_2 & a_{13} \cdot s_3 & a_{14} \cdot s_4 & a_{15} \cdot s_5 & a_{16} \cdot s_6 \\
+        a_{21} \cdot s_1 & a_{22} \cdot s_2 & a_{23} \cdot s_3 & a_{24} \cdot s_4 & a_{25} \cdot s_5 & a_{26} \cdot s_6 \\
+        a_{31} \cdot s_1 & a_{32} \cdot s_2 & a_{33} \cdot s_3 & a_{34} \cdot s_4 & a_{35} \cdot s_5 & a_{36} \cdot s_6 \\
+        a_{41} \cdot s_1 & a_{42} \cdot s_2 & a_{43} \cdot s_3 & a_{44} \cdot s_4 & a_{45} \cdot s_5 & a_{46} \cdot s_6 \\
+        a_{51} \cdot s_1 & a_{52} \cdot s_2 & a_{53} \cdot s_3 & a_{54} \cdot s_4 & a_{55} \cdot s_5 & a_{56} \cdot s_6 \\
+        a_{61} \cdot s_1 & a_{62} \cdot s_2 & a_{63} \cdot s_3 & a_{64} \cdot s_4 & a_{65} \cdot s_5 & a_{66} \cdot s_6 \\
+      };
+      % Square brackets (manual, to match matrix height)
+      \draw[thick]
+        ([xshift=-6pt]A.north west) -- ([xshift=-6pt]A.south west)
+        ([xshift=-6pt]A.north west) -- ([xshift=-2pt]A.north west)
+        ([xshift=-6pt]A.south west) -- ([xshift=-2pt]A.south west);
+      \draw[thick]
+        ([xshift=6pt]A.north east) -- ([xshift=6pt]A.south east)
+        ([xshift=6pt]A.north east) -- ([xshift=2pt]A.north east)
+        ([xshift=6pt]A.south east) -- ([xshift=2pt]A.south east);
+
+        %--- Highlighting columns for Cruel, Chill, and Cool
+        \draw[thick, green, opacity=0.3, fill=green!20]
+        ([xshift=-4pt,yshift=-4pt]A-1-1.north west)
+        rectangle ([xshift=4pt,yshift=4pt]A-6-2.south east);
+      \node[above=2pt,green!60!black,scale=1.35] at (A-1-1.north) {Cruel};
+
+      \draw[thick, yellow, opacity=0.3, fill=yellow!20]
+        ([xshift=-4pt,yshift=-4pt]A-1-3.north west)
+        rectangle ([xshift=4pt,yshift=4pt]A-6-3.south east);
+      \node[above=2pt,yellow!60!black,scale=1.35] at (A-1-3.north) {Chill};
+
+      \draw[thick, blue, opacity=0.3, fill=blue!20]
+        ([xshift=-4pt,yshift=-4pt]A-1-4.north west)
+        rectangle ([xshift=4pt,yshift=4pt]A-6-6.south east);
+      \node[above=2pt,blue!60!black,scale=1.35] at (A-1-4.north) {Cool};
+
+       %--- Plus Error term
+       \node[right=0.5cm of A] (plus) {$+$};
+
+       \matrix[matrix of math nodes,
+               row sep=0.6em,
+               column sep=0.7em,
+               nodes={minimum size=1em, anchor=center},
+               right=0.5cm of plus
+               ] (e) {
+         e_1 \\
+         e_2 \\
+         e_3 \\
+         e_4 \\
+         e_5 \\
+         e_6 \\
+       };
+      \draw[thick]
+        ([xshift=-6pt]e.north west) -- ([xshift=-6pt]e.south west)
+        ([xshift=-6pt]e.north west) -- ([xshift=-2pt]e.north west)
+        ([xshift=-6pt]e.south west) -- ([xshift=-2pt]e.south west);
+      \draw[thick]
+        ([xshift=6pt]e.north east) -- ([xshift=6pt]e.south east)
+        ([xshift=6pt]e.north east) -- ([xshift=2pt]e.north east)
+        ([xshift=6pt]e.south east) -- ([xshift=2pt]e.south east);
+
+       %--- Equals sign
+       \node[right=0.5cm of e] (eq) {$=$};
+
+       %--- Resulting vector b
+       \matrix[matrix of math nodes,
+               row sep=0.6em,
+               column sep=0.7em,
+               nodes={minimum size=1em, anchor=center},
+               right=0.5cm of eq
+               ] (b) {
+         b_1 \\
+         b_2 \\
+         b_3 \\
+         b_4 \\
+         b_5 \\
+         b_6 \\
+       };
+      \draw[thick]
+        ([xshift=-6pt]b.north west) -- ([xshift=-6pt]b.south west)
+        ([xshift=-6pt]b.north west) -- ([xshift=-2pt]b.north west)
+        ([xshift=-6pt]b.south west) -- ([xshift=-2pt]b.south west);
+      \draw[thick]
+        ([xshift=6pt]b.north east) -- ([xshift=6pt]b.south east)
+        ([xshift=6pt]b.north east) -- ([xshift=2pt]b.north east)
+        ([xshift=6pt]b.south east) -- ([xshift=2pt]b.south east);
+
+      \end{tikzpicture}
+      \caption{Same toy instance, showing per-entry contributions \(a_{ij}\cdot s_j\).}
+  \end{subfigure}
+
+  \caption{Toy example of the three-way partition (cruel/chill/cool) on a base matrix \(\mathbf{A}\).}
+  \label{fig:matrix-ccc}
+\end{figure}
+

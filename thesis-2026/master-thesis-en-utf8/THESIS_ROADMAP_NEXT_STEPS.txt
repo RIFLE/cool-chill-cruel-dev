@@ -1,0 +1,226 @@
+Thesis roadmap (post-Chapters 3–4 “Attack” + “Chill model”)
+==========================================================
+
+Goal
+----
+Finish a thesis-clean narrative that is consistent with the implemented pipeline and with the Step C–F experimental artifacts:
+  - materialized runs under: runs/<exp_id>/... (NOT store/ cache dirs)
+  - per-instance metadata + indices: INDEX.json, TRAINCHILL_INDEX.jsonl, ccc_run.json, ccc_sweep_summary.json/.csv, cc_sweep_summary.json
+
+The most important “thesis correctness” constraints
+--------------------------------------------------
+1) Provenance is explicit:
+   - CCC and C&C baseline both read from the same materialized run directories (runs/<exp_id>/...).
+   - Any experiment that uses oracle-only information is clearly labeled and stored under an oracle_debug folder (not mixed into final tables).
+
+2) Leakage is prevented and stated:
+   - Training/val/test split is by instance_group_id = md5(train_A.npy contents), i.e. “grouped by reduced-A”.
+   - Tables use only test groups for Step F comparisons; training is done only on train groups.
+
+3) Timing is reported in two views (avoid misleading comparisons):
+   - “From scratch” cost: preprocessing/reduction + export + training + attack (and what is amortized per group).
+   - “Per-solve / cached-A cost”: attack stages only, assuming reduced A and model already exist.
+
+4) Fair baseline comparisons:
+   - CCC vs C&C must share the same A^red/b^red/secret instances (same seed directories).
+   - The baseline’s search budget is matched as closely as possible (esp. the cruel weight range).
+   - Any “extra advantage” (e.g. CCC using a larger b-range, bigger B_out, or extra model training time) is stated.
+
+
+Recommended final chapter order (high-ROI)
+------------------------------------------
+Keep Chapters 3–4 as-is (already acceptable).
+
+Insert two new chapters after Chapter 4:
+
+Chapter 5: Experimental Environment, Setup, and Workflow
+  - “What exactly did we run, on what machine, and how is it reproducible?”
+
+Chapter 6: Results and Comparison with Cool & Cruel
+  - “What happened, with tables, and what do we conclude?”
+
+Then revise the existing Complexity chapter into:
+
+Chapter 7: Complexity and Cost Comparison (CCC vs C&C)
+  - Formal decomposition + how it scales + how it relates to observed runtimes.
+
+Then revise:
+Chapter 8: Discussion, Limitations, and Future Work
+Chapter 9: Conclusion
+
+Write Introduction / Related Work / Contributions last (low risk, easy to align to final results).
+
+
+Chapter 5 blueprint: Experimental Environment, Setup, and Workflow
+------------------------------------------------------------------
+Purpose: make the experimental procedure thesis-clean and reproducible; document the pipeline so results can be trusted.
+
+5.1 Hardware + software environment
+  - Machine: CPU model, cores/threads; RAM; GPU model + VRAM (if used); OS.
+  - Toolchain: Python version, numpy, sklearn version, fpylll, joblib, etc.
+  - Note any constraints/quirks that matter (timeouts, batching, GPU OOM, etc.).
+
+5.2 Problem instances + parameters
+  - LWE parameters: n, q, sigma, m/M, secret distribution (binary), known h.
+  - “Group” design: one origA per (n, group); multiple secrets/b for each h on that fixed A.
+  - Pilot knob(s): CNC_MAX_SAMPLES used, and why (e.g., 50k).
+
+5.3 CCC pipeline overview (Step C–F)
+  - Step C: materialize reduced instances
+     * Script: run_groups_experiment.py
+     * Output: runs/<exp_id>/.../INDEX.json + per (n,h,group) directory containing train_A.npy, train_b_*.npy, secrets, varcut.json
+     * Overwrite policy: overwrite=missing (cache-safe)
+     * Checks: check_stepC_completeness + check_stepC_true_secret_score
+  - Step D: TrainChill export (materialized runs only)
+     * Script: run_stepD_export_trainchill.py
+     * Output per instance: trainchill_*.npz + trainchill_*.json
+     * Index: TRAINCHILL_INDEX.jsonl / .json
+     * Stamping: feature_version, dataset.features, f4_mode, instance_group_id_source
+     * Checks: check_stepD_invariants.py
+  - Step E: Chill model training (leakage-safe)
+     * LR: run_stepE_train_lr_split.py (+ optional CV script)
+     * HGB: run_stepE_train_hgb_split.py (+ optional CV script)
+     * Split uses INDEX.json group split; hard-fail on group-id overlap.
+     * Output: lr_metrics_split.json/.csv and hgb_metrics_split.json/.csv; joblib model artifacts under runs/<exp_id>/lr_models/...
+  - Step F: CCC evaluation (test groups only; thesis tables)
+     * Script: run_stepF_ccc_test_groups.py
+     * Inputs: ONLY runs/<exp_id>/... paths; enforce require_exp_dir
+     * Outputs: per-seed ccc_run.json + aggregated ccc_sweep_summary.json/.csv
+     * Baselines: stage2_policy in {lr,hgb,shuffle,random,slope,empty}; stage3 in {off,cool_rank_red}
+     * Stage-1 knobs: B_out, cruel_dim D/full, score_mode, export_b_cruel_range (for fair baseline matching)
+  - Baseline C&C evaluation
+     * Script: run_cc_baseline_sweep.py
+     * Must read the same materialized instances; output cc_sweep_summary.json/.csv
+
+5.4 What is recorded (provenance)
+  - Index files and per-run jsons to cite in the thesis.
+  - Runtime breakdown fields in ccc_run.json (preproc vs Stage1/2/3 where applicable).
+  - Configuration fields included in config_id (n,h,group,B_out,score_mode,b-range,policy,stage3,model_tag).
+  - Code version stamp (git commit hash, dirty/clean).
+
+5.5 Quality-control checks (brief but explicit)
+  - Step C completeness (grid coverage)
+  - True-secret score sanity (std(true error) ≈ sigma)
+  - Step D invariants (feature_version, Ichill order, md5(train_A))
+  - Step E leakage checks (group id disjoint)
+  - Step F path guard (no store/cache paths)
+
+
+Chapter 6 blueprint: Results and Comparison with Cool & Cruel
+------------------------------------------------------------
+Purpose: present thesis-usable tables and interpret bottlenecks.
+
+6.1 Evaluation protocol
+  - Which n/h/groups/seeds are included (e.g., n=128, groups=5, seeds=10).
+  - Which groups are train/val/test (from INDEX.json).
+  - “From scratch” vs “cached-A” timing definitions (state explicitly).
+
+6.2 Primary metrics (attack-level)
+  - success / exact recovery rate (per seed, aggregated)
+  - runtime (mean/median + spread)
+  - stage-level: Stage-1 quality (e.g., p_true_cruel_in_topB, best_cruel_hamming_over_B, success@k curve)
+  - stage2: recall@b_chill, hit rates, b_chill distribution
+  - optional: Hamming distance / precision-recall per zone (already supported in CCC runner outputs)
+
+6.3 Main comparison tables (high ROI)
+  - For each h in {13,14,15} (and fixed n=128, q=1024):
+     * CCC(LR) vs CCC(HGB) vs C&C baseline
+     * Keep CCC stage1 b-range matched to baseline (e.g., export_b_cruel_range 4–6) for “fairest” row.
+     * Report both success and runtime; include stage1 quality columns.
+
+6.4 Ablations (interpretability)
+  - stage2_policy: lr/hgb vs shuffle/random/slope vs empty
+  - stage3: off vs cool_rank_red
+  - f4_mode: std_delta vs none (optional if you ran it)
+  - Interpretation: “when ML helps” vs “when it hurts” (brittleness, dependence on Stage-1 candidates).
+
+6.5 Case-study diagnostics (small number of seeds)
+  - Pick 1–2 representative successes and 1–2 failures:
+     * show zone sizes (|Icruel|,|Ichill|,|Icool|), b_cruel range, b_chill, and what stage failed.
+     * include one VarCut profile plot (v_raw/v_smooth + thresholds) for the group to contextualize the partition.
+
+6.6 Conclusions from results (keep tight + honest)
+  - Where CCC improves over baseline (speed/success) and why (stage2 prior focusing, smaller candidate set, completion).
+  - Where CCC still bottlenecks (stage1 separation, preprocessing regime dependence).
+
+
+Chapter 7 blueprint: Complexity and Cost Comparison (CCC vs C&C)
+---------------------------------------------------------------
+Purpose: provide a formal cost model that matches the implementation and connects to observed scaling.
+
+7.1 Notation
+  - n_cruel, n_chill, n_cool; h; b_cruel, b_chill; k_min..k_max; B_out; K (chill_topL / chill_topK); W, P for beam.
+  - m_red (rows used in scorer / bf_max_rows); q; sigma; preprocessing parameters (BKZ block sizes).
+
+7.2 CCC stage costs (theoretical decomposition)
+  - Preprocessing: P(beta) (dominant but amortized per group/origA)
+  - Stage-1 enumeration:
+      N_cruel = Σ_{k=kmin..kmax} C(n_cruel, k)
+      Per-candidate score cost ~ O(m_bf * k) or O(m_bf * n_cruel) depending on implementation (explain which in your code).
+      Streaming/topK check cadence model (if relevant to your current runner).
+  - Stage-2 features + prediction:
+      Feature extraction ~ O(m_red * n_chill) (constant depends on f4_mode)
+      LR prediction ~ O(n_chill * d)
+      HGB prediction ~ O(n_chill * T) with T ~ number of tree nodes visited (bounded)
+  - Stage-2 beam:
+      O(b_chill * W * P) log-prob updates
+  - Stage-3 completion + verify:
+      explain cool_rank_red cost in reduced space + verify in original space
+
+7.3 C&C baseline cost model
+  - Bruteforce over bf_dim and HW range; keep topK; periodic greedy completion + verify.
+  - State what is matched vs not matched in your experiments (bf_dim, HW range, check cadence).
+
+7.4 “How it scales” + warnings
+  - Dominant growth is binomial in n_cruel and k.
+  - Changing VarCut thresholds changes n_cruel/n_chill/n_cool and thus moves work between exponential vs polynomial parts.
+  - ML does not change worst-case exponential scaling; it changes constants by shrinking K / focusing.
+  - Preprocessing regime dependence (Z-shape can disappear at high BKZ).
+
+7.5 Connect to empirical runtimes
+  - Use runtime breakdown fields (from ccc_run.json) to support claims about where time goes.
+  - Present at least one “cost pie” averaged over seeds (optional but high value).
+
+
+Chapter 8: Discussion, Limitations, and Future Work (after results are written)
+------------------------------------------------------------------------------
+Update this chapter only after Chapter 6 exists, so it can cite the concrete observed behavior.
+
+Key points to include:
+  - Dependence on preprocessing (Z-shape regimes); what happens when chill collapses
+  - Brittleness: Stage-2 prior only helps if Stage-1 provides candidates close enough
+  - Label realism: oracle_residual vs near-miss training; what is and isn’t claimed
+  - Future work:
+      * stronger models (MLP/transformer) + cross-h training
+      * explicit probability calibration (if desired)
+      * joint optimization of b-allocation + beam parameters
+      * improved completion backends / closer-to-C&C completion loop
+
+
+Chapter 9: Conclusion (last)
+----------------------------
+Keep it short:
+  - problem, method (CCC), key results (tables), and what remains open.
+
+
+Step-by-step execution plan (writing work items)
+-----------------------------------------------
+Step 1 (now): Create Chapter 5 skeleton (no tables yet)
+  - Fill environment + workflow + provenance + checks.
+  - Cite scripts and output artifacts.
+
+Step 2: Create Chapter 6 skeleton
+  - Define metrics and protocol first.
+  - Add 1 “main results” table for h=13 (your best-known ROI setting) as a template.
+  - Then add h=14 and h=15 tables, keeping config_id stable.
+
+Step 3: Revise Complexity chapter into “Complexity and Cost Comparison”
+  - Remove any outdated model references (e.g., tiny MLP).
+  - Make formulas match your actually used knobs (B_out, b-range, W/P/K).
+  - Add a “from scratch vs cached-A” cost breakdown paragraph.
+
+Step 4: Update Discussion/Future Work to cite the results
+
+Step 5: Write Conclusion
+
+Step 6: Write Introduction / Related Work / Contributions to match final story

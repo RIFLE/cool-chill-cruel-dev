@@ -1,0 +1,33 @@
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{3pt}        % tighter columns (optional but helpful)
+    \renewcommand{\arraystretch}{1.05} % a bit more vertical air (optional)
+    
+    \caption{Step-F recovery results on $n=128$, $q=1024$, $h=13$ (held-out group $g=4$, $n=70$ seeds).
+    Avg. true HW split by VarCut (cruel / chill / cool): $5.76/1.04/6.20$.}
+    \label{tab:stepf-h13-g4}
+    \scalebox{0.8}{
+    \begin{tabular}{l cc@{\hspace{2.5mm}}cc@{}}
+    \toprule
+    & \multicolumn{2}{c@{\hspace{3.5mm}}}{Stage 1}
+    & \multicolumn{2}{c@{\hspace{3.5mm}}}{Stage 2 (Chill)} \\
+    \cmidrule(r{2.5mm}r{2.5mm}){2-3}
+    \cmidrule(r{2.5mm}r{3.5mm}){4-5}
+    Algorithm
+    & \shortstack{success\\rate}
+    & \shortstack{$p(\mathrm{true~cru}$\\$\mathrm{el}\in\mathrm{topB})$}
+    & \shortstack{recall@\\$b_{\text{chill}}$}
+    & \shortstack{hit@\\$b_{\text{chill}}$}
+    \\
+    \midrule
+    \textbf{C+C GR}   & 0.614 & --    & --    & --    \\
+    \textbf{CCC GR}   & 0.614 & 0.614 & --    & --    \\
+    \textbf{CCC LR}   & 0.614 & 0.614 & 0.612 & 0.776 \\
+    \textbf{CCC HGB}  & 0.614 & 0.614 & 0.629 & 0.816 \\
+    \bottomrule
+    \end{tabular}
+    }
+    
+\end{table}
+    

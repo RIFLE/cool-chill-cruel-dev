@@ -1,0 +1,44 @@
+Thesis status (70-seed update) – quick checklist
+===============================================
+
+Current status (this workspace)
+------------------------------
+- Main editable file: mykola-final-1.4-thesis-en.tex
+- Builds successfully with:
+    latexmk -pdf -interaction=nonstopmode -halt-on-error -jobname=thesis-en mykola-final-1.4-thesis-en.tex
+- Overleaf bundle produced:
+    overleaf-mykola-final-1.4.zip
+
+What was updated now
+--------------------
+1) Step-F main comparison tables were updated to n=70 seeds and simplified to the compact format:
+   - materials/stepF_tables/stepF_table_h12_g4.tex (added)
+   - materials/stepF_tables/stepF_table_h13_g4.tex (updated)
+   - materials/stepF_tables/stepF_table_h14_g4.tex (updated caption + baseline row; CCC rows left blank)
+   - materials/stepF_tables/stepF_table_h15_g4.tex (updated)
+
+2) Chapter 6 “Main comparison tables” section was minimally adjusted to:
+   - include h=12 table
+   - describe the compact table columns + row naming (C+C GR / CCC GR / CCC LR / CCC HGB)
+
+Known gaps / things to fix later (high priority)
+------------------------------------------------
+1) h=14 CCC results missing:
+   - CCC h=14 requires thesis-like Stage-1 export via bf (torch+CUDA); CUDA is currently unavailable (driver/library mismatch).
+   - Beam-exporter fallback exists but gives p(true cruel in topB)=0 here → not comparable.
+   - Action: fix CUDA environment (or rerun elsewhere) and rerun CCC h=14 (no-chill/LR/HGB) with bf exporter.
+
+2) Other tables in Chapter 6 are still “pilot-era” and should be updated to 70-seed values:
+   - Stage-1 ceiling table (p(truth enumerable), p(true cruel in topB), no-chill success)
+   - Stage-2 diagnostics table (LR vs HGB recall/hit/(optional) chill accuracy)
+   - Any references to baseline_cc_linear / cool_rank_red that no longer match the final configs.
+
+3) Narrative cleanup:
+   - Remove “pilot” wording where the text now refers to the 70-seed evaluation.
+   - Ensure algorithm naming is consistent everywhere (C+C GR, CCC GR, CCC LR, CCC HGB).
+   - Decide whether to keep the compact tables in the thesis or re-introduce runtime columns with a clear timing definition.
+
+4) Figures:
+   - runtime_dist_ccc_lr_g4.png may still reflect older data; regenerate from the 70-seed runs if needed.
+   - Consider importing the “CCC pipeline at a glance” diagram from slides into thesis materials and referencing it.
+
